@@ -167,3 +167,9 @@
 **Decision:** Q01 (`engine/questions/q01_biggest_customer.py`) is the full pattern. All subsequent questions follow it exactly — YAML threshold loading, DB query, rule logic, VerdictResponse construction.
 
 **Why:** Consistency makes the rules library readable and auditable. The repo being readable is part of the transparency pitch.
+
+## 2026-11-30 — q12's materialize scripts are retired; this repo writes nothing to the warehouse
+
+**Decision:** `scripts/materialize_q12.py`, `scripts/remat_q12_by_sku.py` and their guard-wiring test are deleted. The repo gets no writer login. The platform drops the empty `the_question_engine` schema (platform DECISIONS, 2026-11-30). The repo gets a reader login at the platform's U12.
+
+**Why (owner):** The deployed q12 runs `_SQL_ALL_SKUS` live against the platform's marts and reads neither `q12_summary` nor `q12_by_sku` (HANDOFF). A hand-run script whose output the live app ignores does not justify a production credential.
