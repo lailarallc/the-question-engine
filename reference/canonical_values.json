@@ -1151,12 +1151,28 @@
    "token": "$19.6M"
   },
   {
-   "reason": "retired thesis range (en-dash form); superseded 2026-06-14, current range $1.4M\u2013$2.3M/yr",
+   "reason": "retired thesis range (en-dash form); superseded 2026-06-14, current range $508K-$674K a year",
    "token": "$1.4M\u2013$3.1M"
   },
   {
    "reason": "retired thesis range (ASCII-hyphen form of the same range)",
    "token": "$1.4M-$3.1M"
+  },
+  {
+   "reason": "retired thesis range (en-dash form); superseded 2026-12-01 by $508K-$674K a year (ten decisions, three costed)",
+   "token": "$1.4M\u2013$2.3M"
+  },
+  {
+   "reason": "retired thesis range (ASCII-hyphen form); current $508K-$674K a year",
+   "token": "$1.4M-$2.3M"
+  },
+  {
+   "reason": "retired thesis range (prose form); current $508K-$674K a year",
+   "token": "$1.4M to $2.3M"
+  },
+  {
+   "reason": "retired thesis range (spelled-out form); current $508K-$674K a year",
+   "token": "$1.4 million and $2.3 million"
   },
   {
    "reason": "retired deduction-backlog rendering (old copy \u2192 now $1.35M). NB: rounds the LIVE trade.structural_allowance.cy2025 ($1,653,699.53) \u2014 a legitimate structural-allowance rendering must use the full figure or be allowlisted.",
