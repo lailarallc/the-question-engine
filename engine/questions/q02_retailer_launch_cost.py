@@ -5,11 +5,11 @@ For each retailer, computes how quickly top-line revenue covers the promotional
 investment ("revenue-coverage months" = promo ÷ average monthly revenue). This is a
 LIQUIDITY signal, not a profitability one — revenue is not margin. The verdict makes
 that distinction explicit and anchors affordability to the modeled launch economics
-in the "Cost of Saying Yes" piece, where a launch of this size runs net-cash-negative
-in year one once COGS, trade spend, and working capital are counted.
+in the "Cost of Saying Yes" piece, where a launch of this size needs working capital
+at its Month-1 trough before payment terms catch up.
 
 Figures reconcile to CINDERHAVEN_CANONICAL.md (Launch economics: gross Year 1
-$499,200 / net cash Year 1 −$36,320).
+$637,312 / net cash Year 1 −$1,584 / peak cash trough −$91,979).
 """
 import yaml
 from pathlib import Path
@@ -25,9 +25,10 @@ _CFG = yaml.safe_load(
 
 # Modeled launch economics from the "Cost of Saying Yes" piece (CINDERHAVEN_CANONICAL.md).
 # These are the source-piece reality check: revenue coverage looks fast, but a launch of
-# this size is net-cash-negative in year one.
-_MODELED_GROSS_YEAR1 = 499_200
-_MODELED_NET_CASH_YEAR1 = -36_320
+# this size has to fund a cash trough before the first payment clears.
+_MODELED_GROSS_YEAR1 = 637_312
+_MODELED_NET_CASH_YEAR1 = -1_583.89   # prints -$1,584
+_MODELED_PEAK_TROUGH = -91_978.67     # prints -$91,979, Month 1
 
 _SQL_REVENUE = """
 SELECT
@@ -96,30 +97,32 @@ class RetailerLaunchCostQuestion(BaseQuestion):
         cfg = _CFG
         total_promo_all = sum(r["total_promo"] for r in combined)
         net_cash_str = f"-${abs(_MODELED_NET_CASH_YEAR1):,.0f}"
+        trough_str = f"${abs(_MODELED_PEAK_TROUGH):,.0f}"
         modeled = (
-            f"the Cost of Saying Yes model shows a launch of this size runs net-cash-negative in "
-            f"year one — about {net_cash_str} on ${_MODELED_GROSS_YEAR1:,.0f} of "
-            f"gross revenue — once COGS, trade spend, and working capital are counted"
+            f"the Cost of Saying Yes model shows a launch of this size needs {trough_str} of "
+            f"working capital at its Month-1 trough and still sits at {net_cash_str} at Month 12 "
+            f"on ${_MODELED_GROSS_YEAR1:,.0f} of gross revenue, once free fills, COGS, trade "
+            f"spend, and payment terms are counted"
         )
 
         if worst["coverage_months"] > cfg["breakeven_months_threshold"]:
             verdict = (
-                f"Your slowest launch — {worst['retailer_name']} — needs "
+                f"Your slowest launch, {worst['retailer_name']}, needs "
                 f"{_fmt_months(worst['coverage_months'])} of revenue just to cover its promo outlay, "
                 f"beyond the {cfg['breakeven_months_threshold']}-month coverage ceiling. And revenue "
                 f"coverage is not profit: {modeled}. Model contribution margin and working capital "
                 f"before committing."
             )
-            verdict_detail = "slow coverage + thin launch economics"
+            verdict_detail = "slow coverage + a cash trough to fund"
         else:
             verdict = (
-                f"Revenue covers promo spend fast — even the slowest of your retailers "
+                f"Revenue covers promo spend fast: even the slowest of your retailers "
                 f"({worst['retailer_name']}) recovers its promo outlay in "
                 f"{_fmt_months(worst['coverage_months'])} of revenue. But revenue coverage is not "
                 f"profit: {modeled}. Judge a launch on contribution margin and cash runway, not on "
                 f"how fast sales cover the promo check."
             )
-            verdict_detail = "revenue covers promo fast — profit is the real test"
+            verdict_detail = "revenue covers promo fast; cash is the real test"
 
         chart_data = ChartData(
             type="bar",
@@ -149,9 +152,9 @@ class RetailerLaunchCostQuestion(BaseQuestion):
                     context=worst["retailer_name"],
                 ),
                 KeyNumber(
-                    label="Modeled Year-1 net cash",
-                    value=f"-${abs(_MODELED_NET_CASH_YEAR1):,.0f}",
-                    context=f"on ${_MODELED_GROSS_YEAR1:,.0f} gross — Cost of Saying Yes launch model",
+                    label="Modeled peak financing need",
+                    value=f"-${abs(_MODELED_PEAK_TROUGH):,.0f}",
+                    context=f"Month 1, on ${_MODELED_GROSS_YEAR1:,.0f} gross: Cost of Saying Yes launch model",
                 ),
                 KeyNumber(
                     label="Total promo investment",
@@ -160,9 +163,10 @@ class RetailerLaunchCostQuestion(BaseQuestion):
             ],
             chart=chart_data,
             rule_explanation=(
-                f"Revenue-coverage months = total promo investment ÷ average monthly revenue — a "
+                f"Revenue-coverage months = total promo investment ÷ average monthly revenue, a "
                 f"liquidity proxy, not profitability. Affordability depends on contribution margin and "
-                f"cash runway; the Cost of Saying Yes model puts year-one net cash at "
+                f"cash runway; the Cost of Saying Yes model puts the peak financing need at "
+                f"${abs(_MODELED_PEAK_TROUGH):,.0f} and year-one net cash at "
                 f"-${abs(_MODELED_NET_CASH_YEAR1):,.0f} on ${_MODELED_GROSS_YEAR1:,.0f} gross. "
                 f"Coverage ceiling: {cfg['breakeven_months_threshold']} months."
             ),
