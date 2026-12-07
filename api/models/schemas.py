@@ -38,3 +38,4 @@ class QuestionMeta(BaseModel):
     go_deeper_link: str
     scenario: str
     is_stub: bool = False
+    pdf_available: bool = True  # False while its pre-rendered PDF is withheld (config/pdfs.yaml)

@@ -3,6 +3,7 @@ import logging
 from fastapi import APIRouter, HTTPException
 
 from api.models.schemas import VerdictResponse, QuestionMeta
+from api.routers.pdf import PDFS_WITHHELD
 from engine.base import NoDataError
 from engine.registry import registry
 
@@ -15,9 +16,13 @@ _FRIENDLY_UNAVAILABLE = (
 router = APIRouter()
 
 
+def _with_pdf_flag(meta: QuestionMeta) -> QuestionMeta:
+    return meta.model_copy(update={"pdf_available": meta.id not in PDFS_WITHHELD})
+
+
 @router.get("/questions", response_model=list[QuestionMeta])
 def list_questions():
-    return [q.meta() for q in registry.all()]
+    return [_with_pdf_flag(q.meta()) for q in registry.all()]
 
 
 @router.get("/questions/{question_id}", response_model=QuestionMeta)
@@ -25,7 +30,7 @@ def get_question(question_id: str):
     q = registry.get(question_id)
     if not q:
         raise HTTPException(status_code=404, detail=f"Question '{question_id}' not found")
-    return q.meta()
+    return _with_pdf_flag(q.meta())
 
 
 @router.post("/verdict/{question_id}", response_model=VerdictResponse)

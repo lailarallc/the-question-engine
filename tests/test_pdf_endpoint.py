@@ -20,14 +20,49 @@ def test_pdf_known_question_returns_pdf():
 
 
 def test_pdf_all_non_stub_questions_available():
+    from api.routers.pdf import PDFS_WITHHELD
     from engine.registry import registry
 
     for q in registry.all():
         meta = q.meta()
-        if meta.is_stub:
+        if meta.is_stub or meta.id in PDFS_WITHHELD:
             continue
         resp = client.get(f"/api/pdf/{meta.id}")
         assert resp.status_code == 200, f"{meta.id} PDF missing"
+
+
+def test_withheld_pdfs_are_not_served_or_linked():
+    """
+    Stale one-pagers listed in config/pdfs.yaml are not downloadable: the API
+    returns 404 (no PDF bytes) and /api/questions tells the UI to hide the link.
+    The files themselves stay on disk until they are re-rendered.
+    """
+    from api.routers.pdf import PDF_DIR, PDFS_WITHHELD
+
+    listed = {q["id"]: q for q in client.get("/api/questions").json()}
+    for qid in PDFS_WITHHELD:
+        resp = client.get(f"/api/pdf/{qid}")
+        assert resp.status_code == 404, qid
+        assert not resp.content.startswith(b"%PDF-"), qid
+        assert "being re-rendered" in resp.json()["detail"]
+        assert listed[qid]["pdf_available"] is False, qid
+        assert client.get(f"/api/questions/{qid}").json()["pdf_available"] is False
+        assert (PDF_DIR / f"{qid}.pdf").exists(), f"{qid}.pdf was deleted"
+    for qid, q in listed.items():
+        if qid not in PDFS_WITHHELD:
+            assert q["pdf_available"] is True, qid
+
+
+def test_withheld_list_is_read_from_config():
+    """Re-enabling a PDF is a one-line change to config/pdfs.yaml."""
+    from pathlib import Path
+
+    import yaml
+
+    from api.routers.pdf import PDFS_WITHHELD
+
+    cfg = Path(__file__).resolve().parent.parent / "config" / "pdfs.yaml"
+    assert PDFS_WITHHELD == frozenset(yaml.safe_load(cfg.read_text(encoding="utf-8"))["withheld"])
 
 
 def test_pdf_unknown_question_404():

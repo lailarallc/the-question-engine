@@ -38,10 +38,13 @@ function renderQuestionList() {
           <a class="card-pdf-link" href="${q.go_deeper_link}" target="_blank" rel="noopener" title="Open the full tool">Full tool →</a>
         `;
       } else {
+        // No link while the pre-rendered PDF is withheld (config/pdfs.yaml).
+        const pdfLink = q.pdf_available === false ? "" :
+          `<a class="card-pdf-link" href="/api/pdf/${q.id}" download title="Download one-pager (PDF)">PDF</a>`;
         card.innerHTML = `
           <span class="question-text">${q.question}</span>
           <span class="question-meta">${q.source_piece}</span>
-          <a class="card-pdf-link" href="/api/pdf/${q.id}" download title="Download one-pager (PDF)">PDF</a>
+          ${pdfLink}
         `;
         card.addEventListener("click", (e) => {
           if (e.target.closest(".card-pdf-link")) return;  // let PDF download through
@@ -83,6 +86,9 @@ function renderVerdict(v) {
   $("go-deeper-link").textContent    = `Go deeper: ${v.go_deeper_label} →`;
   $("go-deeper-link").href           = v.go_deeper_link;
   $("pdf-download-link").href        = `/api/pdf/${v.question_id}`;
+  // Hide the download while this question's PDF is withheld (config/pdfs.yaml).
+  const meta = state.questions.find(q => q.id === v.question_id);
+  $("pdf-download-link").style.display = meta && meta.pdf_available === false ? "none" : "";
   $("chart-title").textContent       = v.chart?.title || "";
 
   const knContainer = $("key-numbers");
