@@ -52,6 +52,8 @@ class ChannelProfitabilityQuestion(BaseQuestion):
         worst = rows[-1]
         negatives = [r for r in rows if float(r["contribution_margin"]) < 0]
         total_contribution = sum(float(r["contribution_margin"]) for r in rows)
+        total_revenue = sum(float(r["gross_revenue"]) for r in rows)
+        contribution_pct = total_contribution / total_revenue if total_revenue > 0 else 0
 
         if negatives:
             neg_names = ", ".join(r["channel"] for r in negatives)
@@ -110,13 +112,23 @@ class ChannelProfitabilityQuestion(BaseQuestion):
                 KeyNumber(
                     label="Total contribution margin",
                     value=f"${total_contribution:,.0f}",
+                    context=(
+                        f"{contribution_pct:.0%} of ${total_revenue:,.0f} gross revenue; "
+                        f"cumulative over every order in the data, not one year"
+                    ),
                 ),
             ],
             chart=chart_data,
             rule_explanation=(
-                "Source: mart_channel_contribution — the only table where retailer, distributor, "
-                "and DTC pipelines are reconciled on a common cost basis. "
-                "Contribution margin = net_revenue − COGS − trade_spend. "
+                "Source: mart_channel_contribution, the only table where retailer, distributor, "
+                "and DTC pipelines are reconciled on a common cost basis (the canon's commercial "
+                "contribution margin). Contribution margin = gross revenue − COGS − deductions "
+                "+ dispute recoveries − chargebacks − promo spend (retailer channel) − DTC "
+                "fulfillment, processing and platform fees. Figures are cumulative over every "
+                "order in the data, not one year. The Channel Profitability Analysis piece uses "
+                "its own definition (deductions before recoveries, and an assumed dispute labour "
+                "cost in place of retailer chargeback dollars) and annual averages, so its margins "
+                "differ slightly; its method note bridges the two. "
                 "Any negative contribution_margin is an automatic verdict."
             ),
             go_deeper_link=self.meta().go_deeper_link,

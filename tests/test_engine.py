@@ -202,3 +202,23 @@ def test_q10_unrecognized_outcome_fails_loudly():
     with patch("engine.questions.q10_deduction_recovery.query", side_effect=_q10_fake_query(outcomes)):
         with pytest.raises(RuntimeError):
             DeductionRecoveryQuestion().run()
+
+
+def test_q09_total_contribution_is_labelled_with_share_and_window():
+    """The total shows its share of revenue and says it is cumulative, not one year."""
+    from engine.questions.q09_channel_profitability import ChannelProfitabilityQuestion
+
+    rows = [
+        {"channel": "Retailer", "gross_revenue": 600.0, "contribution_margin": 300.0, "revenue_share": 0.6},
+        {"channel": "Distributor", "gross_revenue": 350.0, "contribution_margin": 170.0, "revenue_share": 0.35},
+        {"channel": "DTC", "gross_revenue": 50.0, "contribution_margin": 20.0, "revenue_share": 0.05},
+    ]
+    with patch("engine.questions.q09_channel_profitability.query", return_value=rows):
+        result = ChannelProfitabilityQuestion().run()
+
+    total = next(k for k in result.key_numbers if k.label == "Total contribution margin")
+    assert total.value == "$490"
+    assert "49% of $1,000 gross revenue" in total.context
+    assert "cumulative" in total.context
+    assert "+ dispute recoveries" in result.rule_explanation
+    assert "Channel Profitability Analysis" in result.rule_explanation
