@@ -38,7 +38,7 @@ q10:
   # Am I leaving deduction money on the table?
   disputable_threshold: 0.20             # > 20% of gross deductions expired without dispute = leaving money
   win_rate_floor: 0.50                   # < 50% dispute win rate = broken recovery process
-  # Win = dispute_outcome = 'overturned'
+  # Win = dispute_outcome = 'won'; rate = won ÷ (won + lost + partial); pending excluded
 
 q11:
   # What did the orders I couldn't fill actually cost me?

@@ -152,3 +152,53 @@ def test_verdict_endpoint_returns_friendly_503_on_failure(client):
 
     assert resp.status_code == 503
     assert "couldn't compute this verdict" in resp.json()["detail"]
+
+
+def _q10_fake_query(outcomes):
+    """Summary + by-retailer rows for q10, with dispute outcome counts as given."""
+    def fake_query(sql, params=None):
+        if "total_gross" in sql:
+            return [{"total_gross": 1_000_000.0, "total_net": 900_000.0, "total_recovered": 50_000.0,
+                     "open_amount": 0.0, "disputed_amount": 300_000.0, "expired_amount": 520_000.0,
+                     "open_count": 0, "disputed_count": 100, "expired_count": 300,
+                     "avg_recovery_rate": 0.4, **outcomes}]
+        return [{"retailer_name": "National mass retailer", "gross_deductions": 1_000_000.0,
+                 "expired_amount": 520_000.0, "recovered": 50_000.0}]
+    return fake_query
+
+
+def test_q10_win_rate_counts_platform_outcome_values():
+    """
+    The platform's outcome values are won / lost / partial / pending. q10 used to
+    count 'overturned' as a win and every non-null outcome as closed, so the live
+    page showed a 0% win rate. Win rate = won / (won + lost + partial).
+    """
+    from engine.questions.q10_deduction_recovery import DeductionRecoveryQuestion
+
+    outcomes = {"wins": 30, "losses": 40, "partials": 30, "pending": 20, "unrecognized": 0}
+    with patch("engine.questions.q10_deduction_recovery.query", side_effect=_q10_fake_query(outcomes)):
+        result = DeductionRecoveryQuestion().run()
+
+    rate = next(k for k in result.key_numbers if k.label == "Dispute win rate")
+    assert rate.value == "30%"
+    assert "30 won of 100 resolved" in rate.context
+    assert "20 pending" in rate.context
+    assert "win rate is 30%" in result.verdict
+
+
+def test_q10_sql_matches_platform_outcome_values():
+    """Guards the SQL itself: the mocked test above can't see a wrong literal."""
+    from engine.questions import q10_deduction_recovery as q10
+
+    for value in ("'won'", "'lost'", "'partial'", "'pending'"):
+        assert value in q10._SQL
+    assert "'overturned'" not in q10._SQL and "'sustained'" not in q10._SQL
+
+
+def test_q10_unrecognized_outcome_fails_loudly():
+    from engine.questions.q10_deduction_recovery import DeductionRecoveryQuestion
+
+    outcomes = {"wins": 30, "losses": 40, "partials": 30, "pending": 20, "unrecognized": 5}
+    with patch("engine.questions.q10_deduction_recovery.query", side_effect=_q10_fake_query(outcomes)):
+        with pytest.raises(RuntimeError):
+            DeductionRecoveryQuestion().run()

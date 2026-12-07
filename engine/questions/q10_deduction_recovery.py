@@ -33,9 +33,15 @@ SELECT
     COUNT(CASE WHEN deduction_status = 'disputed' THEN 1 END)                      AS disputed_count,
     COUNT(CASE WHEN deduction_status = 'expired'  THEN 1 END)                      AS expired_count,
 
-    COUNT(CASE WHEN dispute_outcome = 'overturned' THEN 1 END)                     AS wins,
-    COUNT(CASE WHEN dispute_outcome = 'sustained'  THEN 1 END)                     AS losses,
-    COUNT(CASE WHEN dispute_outcome IS NOT NULL     THEN 1 END)                     AS closed_disputes,
+    -- Outcome values in the platform (stg_retailer_disputes accepted_values):
+    -- won, lost, partial, pending. Resolved = won + lost + partial.
+    COUNT(CASE WHEN dispute_outcome = 'won'     THEN 1 END)                        AS wins,
+    COUNT(CASE WHEN dispute_outcome = 'lost'    THEN 1 END)                        AS losses,
+    COUNT(CASE WHEN dispute_outcome = 'partial' THEN 1 END)                        AS partials,
+    COUNT(CASE WHEN dispute_outcome = 'pending' THEN 1 END)                        AS pending,
+    COUNT(CASE WHEN dispute_outcome IS NOT NULL
+               AND dispute_outcome NOT IN ('won', 'lost', 'partial', 'pending')
+          THEN 1 END)                                                              AS unrecognized,
 
     ROUND(AVG(typical_recovery_rate)::numeric, 4)                                  AS avg_recovery_rate
 FROM public_marts.fct_retailer_deductions
@@ -74,39 +80,48 @@ class DeductionRecoveryQuestion(BaseQuestion):
         expired_amount = float(summary["expired_amount"] or 0)
         total_recovered = float(summary["total_recovered"] or 0)
         wins = int(summary["wins"] or 0)
-        closed = int(summary["closed_disputes"] or 0)
+        losses = int(summary["losses"] or 0)
+        partials = int(summary["partials"] or 0)
+        pending = int(summary["pending"] or 0)
+        unrecognized = int(summary["unrecognized"] or 0)
+        if unrecognized:
+            # A new outcome value would silently drop out of the win rate (the
+            # 0% bug of 2026-12-06 came from matching values that don't exist).
+            raise RuntimeError(f"q10: {unrecognized} disputes have an unrecognized outcome value")
+        resolved = wins + losses + partials
         open_amount = float(summary["open_amount"] or 0)
 
         expired_rate = expired_amount / total_gross if total_gross > 0 else 0
-        win_rate = wins / closed if closed > 0 else 0
+        win_rate = wins / resolved if resolved > 0 else 0
         avg_recovery_rate = float(summary["avg_recovery_rate"] or 0)
         potential_recovery = open_amount * avg_recovery_rate
         cfg = _CFG
 
         left_on_table = expired_rate > cfg["disputable_threshold"]
-        broken_process = win_rate < cfg["win_rate_floor"] and closed > 0
+        broken_process = win_rate < cfg["win_rate_floor"] and resolved > 0
+        win_count = f"{wins:,} of {resolved:,} resolved disputes won outright"
 
         if left_on_table and broken_process:
             verdict = (
                 f"${expired_amount:,.0f} in deductions ({expired_rate:.0%} of total) "
-                f"expired without a dispute filed — that window is permanently closed. "
-                f"And your dispute win rate is only {win_rate:.0%} — "
-                f"well below the {cfg['win_rate_floor']:.0%} floor. "
+                f"expired without a dispute filed; their dispute deadlines have passed. "
+                f"Your dispute win rate is {win_rate:.0%} ({win_count}), "
+                f"below the {cfg['win_rate_floor']:.0%} floor. "
                 f"Two problems: money already lost, and the recovery process is broken."
             )
             verdict_detail = "money left + broken process"
         elif left_on_table:
             verdict = (
                 f"${expired_amount:,.0f} in deductions ({expired_rate:.0%} of total) "
-                f"expired without action — that money is permanently gone. "
-                f"Your dispute win rate ({win_rate:.0%}) is healthy, "
+                f"expired without a dispute filed; their dispute deadlines have passed. "
+                f"Your dispute win rate ({win_rate:.0%}, {win_count}) is healthy, "
                 f"but the filing velocity needs to increase. "
                 f"${potential_recovery:,.0f} in open deductions is still actionable."
             )
             verdict_detail = "money left on table"
         elif broken_process:
             verdict = (
-                f"You're filing disputes on time, but winning only {win_rate:.0%} — "
+                f"You're filing disputes on time, but winning only {win_rate:.0%} ({win_count}), "
                 f"below the {cfg['win_rate_floor']:.0%} floor. "
                 f"The evidence package or escalation process needs work. "
                 f"${total_recovered:,.0f} has been recovered to date; "
@@ -115,7 +130,7 @@ class DeductionRecoveryQuestion(BaseQuestion):
             verdict_detail = "dispute process needs work"
         else:
             verdict = (
-                f"Deduction recovery is in good shape: {win_rate:.0%} win rate, "
+                f"Deduction recovery is in good shape: {win_rate:.0%} win rate ({win_count}), "
                 f"{expired_rate:.0%} expired (below {cfg['disputable_threshold']:.0%} threshold). "
                 f"${total_recovered:,.0f} recovered to date. "
                 f"${potential_recovery:,.0f} in open deductions is still working through the pipeline."
@@ -150,7 +165,14 @@ class DeductionRecoveryQuestion(BaseQuestion):
                     value=f"${expired_amount:,.0f}",
                     context=f"{expired_rate:.0%} of gross deductions",
                 ),
-                KeyNumber(label="Dispute win rate", value=f"{win_rate:.0%}"),
+                KeyNumber(
+                    label="Dispute win rate",
+                    value=f"{win_rate:.0%}",
+                    context=(
+                        f"{wins:,} won of {resolved:,} resolved; "
+                        f"{partials:,} partial, {pending:,} pending"
+                    ),
+                ),
                 KeyNumber(
                     label="Still recoverable",
                     value=f"${potential_recovery:,.0f}",
@@ -162,7 +184,8 @@ class DeductionRecoveryQuestion(BaseQuestion):
                 f"Expired = deduction_status = 'expired' (dispute window closed, never filed). "
                 f"Fires when expired share > {cfg['disputable_threshold']:.0%} of gross deductions. "
                 f"Secondary: dispute win rate < {cfg['win_rate_floor']:.0%}. "
-                f"Win = dispute_outcome = 'overturned'. "
+                f"Win rate = disputes won outright ÷ resolved disputes (won + lost + partial); "
+                f"partial recoveries count as resolved, not won, and pending disputes are excluded. "
                 f"Thresholds from Retailer Deduction Recovery."
             ),
             go_deeper_link=self.meta().go_deeper_link,
