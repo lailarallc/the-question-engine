@@ -84,7 +84,7 @@ tests/     pytest suite
 
 ## Data contract
 
-**Canonical baseline:** 50 SKUs · 5 product lines (AS·PS·SC·DG·SB) · 6 retailers (Walmart·Costco·Whole Foods·Sprouts·Kroger·Regional Group) · 10 channels (6 retail + UNFI·KeHE·DPI + DTC)
+**Canonical baseline:** 50 SKUs · 5 product lines (AS·PS·SC·DG·SB) · 6 retailers (national mass retailer·club retailer·natural grocer·regional natural grocer·conventional grocer·Regional Group) · 10 channels (6 retail + Distributor A·Distributor B·Distributor C + DTC)
 
 Every figure shown reconciles to its source piece via `scripts/check_canonical.py`. An inconsistency breaks the entire portfolio's coherence — it is the one unforgivable bug.
 
