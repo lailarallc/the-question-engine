@@ -174,7 +174,7 @@
 
 **Why (owner):** The deployed q12 runs `_SQL_ALL_SKUS` live against the platform's marts and reads neither `q12_summary` nor `q12_by_sku` (HANDOFF). A hand-run script whose output the live app ignores does not justify a production credential.
 
-## 2026-12-06 — q09 keeps the platform mart's contribution, labelled; not definition R
+## 2026-12-06: q09 keeps the platform mart's contribution, labelled; not definition R
 
 **Decision (Claude, for owner review):** q09 still reads `mart_channel_contribution` (= canon `margin.contribution_commercial_pct`, 49.01%). The page now shows the total's share of gross revenue, says it is cumulative over every order, gives the full formula, and says how Channel Profitability Analysis's definition R differs.
 
@@ -182,7 +182,7 @@
 
 **Do not:** compute a contribution margin in this repo; if q09 moves to R, the platform mart (or the canon) moves first.
 
-## 2026-12-06 — No claim about buyers, retailer behaviour or timing without a dated source on the page
+## 2026-12-06: No claim about buyers, retailer behaviour or timing without a dated source on the page
 
 **Decision:** Verdict copy states what the data and the engine's thresholds show. A claim about the outside world cites a source opened that day, with the date, in the rule note; a source URL that carries a real retailer name stays in a code comment. Removed on 2026-12-06: q07 GDSN delay and "will fail" claims and "next sync window"; q14's two buyer claims; q04 "Industry expectation". Sourced: q13 (three SPS Commerce articles).
 

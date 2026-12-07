@@ -184,7 +184,7 @@
 
 ---
 
-## 2026-12-06 — q10 matched dispute outcomes that don't exist (win rate 0%)
+## 2026-12-06: q10 matched dispute outcomes that don't exist (win rate 0%)
 
 **What was tried:** `_SQL` counted `dispute_outcome = 'overturned'` as a win and `dispute_outcome IS NOT NULL` as closed.
 
@@ -196,7 +196,7 @@
 
 ---
 
-## 2026-12-06 — First verdict after idle returned "couldn't compute" (q01)
+## 2026-12-06: First verdict after idle returned "couldn't compute" (q01)
 
 **What was tried:** `create_engine(url)` with default pooling.
 
