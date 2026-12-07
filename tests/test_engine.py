@@ -279,3 +279,89 @@ def test_q13_states_its_late_asn_definition_on_screen():
     assert "sent after the ship date" in late.context
     for text in (result.rule_explanation, late.context):
         assert "—" not in text and "–" not in text
+
+
+def _q12_rows(error_units, actual_units, mape_pcts=None):
+    """Mock rows shaped like _SQL_ALL_SKUS output, worst MAPE first."""
+    mape_pcts = mape_pcts or [60.0] * len(error_units)
+    return [
+        {"sku": f"SKU{i}", "product_name": f"Product {i}", "mape_pct": m,
+         "sku_error_units": e, "sku_actual_units": a, "avg_forecast_units": 10.0}
+        for i, (m, e, a) in enumerate(zip(mape_pcts, error_units, actual_units))
+    ]
+
+
+def _run_q12(rows):
+    from engine.questions.q12_forecast_accuracy import ForecastAccuracyQuestion
+    with patch("engine.questions.q12_forecast_accuracy.query", return_value=rows):
+        return ForecastAccuracyQuestion().run()
+
+
+def _q12_bias(result):
+    return next(k for k in result.key_numbers if k.label == "Forecast bias (total units)")
+
+
+def test_q12_sql_sums_bias_units_over_the_mape_rows():
+    """Bias sums sit in the same CTE as MAPE: same join, same filters, grouped by SKU."""
+    from engine.questions.q12_forecast_accuracy import _SQL_ALL_SKUS
+    sql = " ".join(_SQL_ALL_SKUS.split())
+    assert "SUM(f.avg_weekly_units - sd.units_sold) AS sku_error_units" in sql
+    assert "SUM(sd.units_sold) AS sku_actual_units" in sql
+    assert ("AVG(ABS(sd.units_sold - f.avg_weekly_units) / NULLIF(sd.units_sold::numeric, 0)) AS sku_mape"
+            in sql)
+    assert "f.is_active = true AND f.avg_weekly_units > 0" in sql
+    assert "WHERE sd.units_sold > 0 GROUP BY sd.sku" in sql
+    assert "sku_bias" not in sql
+
+
+def test_q12_bias_is_on_total_units_not_mean_of_percents():
+    """
+    Worked example (one forecast per SKU-store, actuals per store-week):
+      SKU A: forecast 10 vs actuals 5 and 20 -> errors +5 and -10; sum -5 on 25 actual.
+      SKU B: forecast 9 vs actual 10        -> error -1;            sum -1 on 10 actual.
+    Total-units bias = (-5 + -1) / (25 + 10) = -6 / 35 = -17.1% (under-forecast).
+    The old mean-of-percents version gave mean(+25.0, -10.0) = +7.5%, the opposite sign:
+      SKU A per-row (10-5)/5 = +100%, (10-20)/20 = -50% -> +25.0%; SKU B -10.0%.
+    MAPE is unchanged: mean of per-SKU MAPEs = mean(75.0, 10.0) = 42.5%.
+    """
+    result = _run_q12(_q12_rows([-5.0, -1.0], [25.0, 10.0], [75.0, 10.0]))
+    kn = {k.label: k.value for k in result.key_numbers}
+    assert kn["Forecast MAPE"] == "42.5%"
+    assert kn["Forecast bias (total units)"] == "-17.1%"
+    assert ("Forecast bias on total units is -17.1%: the forecast runs below actual sales."
+            in result.verdict)
+    assert "measured on total units" in result.rule_explanation
+    assert "SUM(forecast - actual) / SUM(actual)" in result.rule_explanation
+    assert "total units" in _q12_bias(result).context.lower()
+
+
+def test_q12_bias_sign_convention():
+    """Positive = forecast above actual (over-forecast); negative = below; zero = neither."""
+    over = _run_q12(_q12_rows([10.0, 20.0], [100.0, 100.0]))
+    assert _q12_bias(over).value == "+15.0%"
+    assert "runs above actual sales" in over.verdict
+
+    under = _run_q12(_q12_rows([-10.0, -20.0], [100.0, 100.0]))
+    assert _q12_bias(under).value == "-15.0%"
+    assert "runs below actual sales" in under.verdict
+
+    flat = _run_q12(_q12_rows([10.0, -10.0], [100.0, 100.0]))
+    assert _q12_bias(flat).value == "+0.0%"
+    assert "neither above nor below" in flat.verdict
+
+    tiny_under = _run_q12(_q12_rows([-0.01], [1000.0]))  # rounds to zero, never "-0.0%"
+    assert _q12_bias(tiny_under).value == "+0.0%"
+
+
+@pytest.mark.parametrize("mapes", [
+    [80.0, 70.0],   # broken, systemic (median high)
+    [80.0, 5.0, 5.0, 5.0, 200.0],  # broken, long tail (median low)
+    [25.0, 22.0],   # needs improvement
+    [10.0, 5.0],    # decision-grade
+])
+def test_q12_verdict_has_no_long_dashes(mapes):
+    result = _run_q12(_q12_rows([5.0] * len(mapes), [100.0] * len(mapes), mapes))
+    bias = _q12_bias(result)
+    for text in (result.verdict, result.verdict_detail, bias.label, bias.context):
+        assert "—" not in text and "–" not in text
+    assert "Forecast bias on total units is +5.0%" in result.verdict
