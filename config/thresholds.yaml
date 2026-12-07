@@ -27,7 +27,7 @@ q04:
 q07:
   # Is my product data going to break at a national mass retailer?
   critical_error_threshold: 0.05          # > 5% of SKUs have critical field errors = do not submit
-  warning_error_threshold: 0.02           # 2-5% = fix before next sync window
+  warning_error_threshold: 0.02           # 2-5% = fix before submitting
   # Critical fields: GTIN-14 (14-digit), UPC (12-13 digit), case weight > 0, all 3 dimensions > 0
 
 q08:
@@ -38,7 +38,7 @@ q10:
   # Am I leaving deduction money on the table?
   disputable_threshold: 0.20             # > 20% of gross deductions expired without dispute = leaving money
   win_rate_floor: 0.50                   # < 50% dispute win rate = broken recovery process
-  # Win = dispute_outcome = 'overturned'
+  # Win = dispute_outcome = 'won'; rate = won ÷ (won + lost + partial); pending excluded
 
 q11:
   # What did the orders I couldn't fill actually cost me?
@@ -60,7 +60,7 @@ q13:
   walmart_mabd_days: 3                  # MABD = requested_ship_date + 3 days (otif-blind-spot RETAILER_MABD_DAYS; matches canonical otif block)
 
 q14:
-  # Which SKUs are slowing down before the buyer notices?
+  # Which SKUs are slowing down?
   decay_threshold: -0.05                # < -5% velocity change (13 wk vs prior 13 wk) = in decay
   caution_threshold: 0.05               # < +5% growth = caution — weakest momentum in portfolio
 

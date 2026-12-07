@@ -181,3 +181,25 @@
 **Fix:** Tunnels go on port 15432 only; DATABASE_URL is set (port 15432) only inside the one render/diagnosis process; no pytest while a tunnel is open; close the tunnel immediately after.
 
 **Lesson:** A local port is not proof of a local database. Check `netstat -ano | findstr :5432` before running anything that reads DATABASE_URL.
+
+---
+
+## 2026-12-06: q10 matched dispute outcomes that don't exist (win rate 0%)
+
+**What was tried:** `_SQL` counted `dispute_outcome = 'overturned'` as a win and `dispute_outcome IS NOT NULL` as closed.
+
+**Why it failed:** The platform's values are `won`, `lost`, `partial`, `pending` (`stg_retailer_disputes` accepted_values). Wins were always 0 and pending disputes counted as closed, so the page showed 0% over every dispute on file. Same class as the q02 (2026-06-10) and q04 (2026-09-23) `funding_mechanism = 'manufacturer'` bugs.
+
+**Fix:** Win rate = won ÷ (won + lost + partial); pending excluded; an unrecognized outcome raises instead of dropping out. Every categorical literal in `engine/questions/*.py` was checked against the platform: q10 `deduction_status` (open/disputed/expired, matches `int_retailer_payments`), q13 `retailer_name = 'Walmart'` (matches), q08 `deduction_type LIKE` patterns and q04 `_UNPLANNED_TYPES` (substring matches, not checked against live values; no DB access this session).
+
+**Lesson:** A mocked test cannot see a wrong SQL literal. When a query filters on a categorical value, add a test that pins the literal to the platform's accepted values.
+
+---
+
+## 2026-12-06: First verdict after idle returned "couldn't compute" (q01)
+
+**What was tried:** `create_engine(url)` with default pooling.
+
+**Why it failed:** After an idle spell the database had closed the pooled connection. The next query raised `server closed the connection unexpectedly` (Fly logs, 2026-12-06) and the API returned its 503. q01 is usually the first request, so it showed the error; the request after it worked.
+
+**Fix:** `pool_pre_ping=True`. `tests/test_connection.py` reproduces it with SQLite.

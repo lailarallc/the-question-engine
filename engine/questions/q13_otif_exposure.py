@@ -227,7 +227,7 @@ class OtifExposureQuestion(BaseQuestion):
                 KeyNumber(
                     label=f"Late ASN shipments, {window_year}",
                     value=f"{late_asn:,} of {total_shipments:,}",
-                    context=f"{asn_late_rate:.1%} of all shipments",
+                    context=f"{asn_late_rate:.1%} of all shipments; late = ASN sent after the ship date",
                 ),
                 KeyNumber(
                     label=f"National mass retailer ASN fees, {window_year}",
@@ -249,7 +249,7 @@ class OtifExposureQuestion(BaseQuestion):
                 f"The ${fee:,} fee is that retailer's published flat fee per late-ASN PO. "
                 f"Other retailers' ASN fees are unknown and excluded. "
                 f"Fires when the all-retailer asn_sent_late rate > {cfg['asn_late_rate_threshold']:.0%}. "
-                f"Its OTIF targets since early 2024 (SPS Commerce; the retailer's own spec is in its supplier portal): "
+                f"Its OTIF targets since early 2024 (the retailer's own spec is in its supplier portal): "
                 f"{on_time_target:.0%} on-time for prepaid freight, measured at arrival by MABD (requested ship date + "
                 f"{cfg['walmart_mabd_days']} days); 98% ready for collect pickup; {in_full_target:.0%} in-full, "
                 f"scored as whole cases delivered against cases ordered. "
@@ -257,7 +257,17 @@ class OtifExposureQuestion(BaseQuestion):
                 f"The data has no prepaid/collect flag, so prepaid is assumed. "
                 f"The OTIF score uses POs dated {window_year}{undated_note}. "
                 f"Window: calendar {window_year}, the same year used in q15. "
-                f"Late ASN = ASN arrived after ship date (asn_sent_late = true in fct_retailer_shipments)."
+                f"This tool counts an ASN as late when it is sent after the ship date "
+                f"(asn_sent_late = true in fct_retailer_shipments). A retailer's own rule may differ. "
+                # Sources (opened 2026-12-06). URLs stay in this comment: their paths
+                # carry the retailer's real name, which never sits beside a figure.
+                #   spscommerce.com/community/articles/walmart-otif-metrics
+                #   spscommerce.com/community/articles/holding-3rd-parties-accountable-for-otif-fines
+                #   spscommerce.com/community/articles/asns-and-po-accuracy-in-the-supplier-quality-excellence-program-sqep
+                f"Sources, opened 2026-12-06: SPS Commerce supplier articles on this retailer's OTIF "
+                f"metrics (updated 2024-02-05; targets, MABD, in-full by case), on its OTIF fines "
+                f"(updated 2024-05-03; 3% of the cost of goods on non-compliant cases) and on its "
+                f"SQEP ASN defects (updated 2025-09-23; a flat $25 per PO for ASN defects, late ASN included)."
             ),
             go_deeper_link=self.meta().go_deeper_link,
             go_deeper_label=self.meta().source_piece,

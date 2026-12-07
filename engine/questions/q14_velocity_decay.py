@@ -1,9 +1,8 @@
 """
-Q14: Which SKUs are slowing down before the buyer notices?
+Q14: Which SKUs are slowing down?
 
 Computes trailing 13-week velocity vs prior 13-week velocity for each SKU
-from fct_scan_data. A negative change means the SKU is losing momentum before
-the buyer has run their own scan review.
+from fct_scan_data. A negative change means the SKU is losing momentum.
 
 Rule: SKUs where pct_change < DECAY_THRESHOLD (-5%) are in decay.
 SKUs where pct_change < CAUTION_THRESHOLD (+5%) are in the caution zone.
@@ -94,7 +93,7 @@ class VelocityDecayQuestion(BaseQuestion):
     def meta(self) -> QuestionMeta:
         return QuestionMeta(
             id="q14",
-            question="Which SKUs are slowing down before the buyer notices?",
+            question="Which SKUs are slowing down?",
             short_label="SKU velocity decay?",
             source_piece="Velocity Decision Tool",
             go_deeper_link="https://lailarallc.com/velocity-decision-tool",
@@ -119,8 +118,7 @@ class VelocityDecayQuestion(BaseQuestion):
                 f"(13-week vs prior 13-week < {cfg['decay_threshold']:.0%}). "
                 f"Worst: {worst['product_name']} — "
                 f"{float(worst['recent_13wk']):,.0f} units/week now vs "
-                f"{float(worst['prior_13wk']):,.0f} prior ({float(worst['pct_change']):+.1f}%). "
-                f"A buyer running scan review in the next 30 days will see this decline first."
+                f"{float(worst['prior_13wk']):,.0f} prior ({float(worst['pct_change']):+.1f}%)."
             )
             verdict_detail = f"{decaying} SKU(s) in decay"
         elif caution > 0:
@@ -129,8 +127,7 @@ class VelocityDecayQuestion(BaseQuestion):
                 f"show weak momentum (< {cfg['caution_threshold']:.0%} growth). "
                 f"Slowest: {worst['product_name']} at {float(worst['pct_change']):+.1f}% "
                 f"(13 vs prior 13 weeks). "
-                f"Portfolio average: {avg_change:+.1f}% — "
-                f"these slow movers are the ones the buyer notices first."
+                f"Portfolio average: {avg_change:+.1f}%."
             )
             verdict_detail = f"{caution} SKU(s) in caution zone"
         else:

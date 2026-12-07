@@ -1,0 +1,5 @@
+# Pre-rendered one-pagers (static/pdfs/) that are NOT served, because their copy
+# is older than the live verdict. The API returns 404 for these ids and the UI
+# hides their download links. The files stay on disk.
+# To re-enable one after `make pdfs` re-renders it, delete its id from this list.
+withheld: [q07, q10, q12, q13, q14]

@@ -152,3 +152,130 @@ def test_verdict_endpoint_returns_friendly_503_on_failure(client):
 
     assert resp.status_code == 503
     assert "couldn't compute this verdict" in resp.json()["detail"]
+
+
+def _q10_fake_query(outcomes):
+    """Summary + by-retailer rows for q10, with dispute outcome counts as given."""
+    def fake_query(sql, params=None):
+        if "total_gross" in sql:
+            return [{"total_gross": 1_000_000.0, "total_net": 900_000.0, "total_recovered": 50_000.0,
+                     "open_amount": 0.0, "disputed_amount": 300_000.0, "expired_amount": 520_000.0,
+                     "open_count": 0, "disputed_count": 100, "expired_count": 300,
+                     "avg_recovery_rate": 0.4, **outcomes}]
+        return [{"retailer_name": "National mass retailer", "gross_deductions": 1_000_000.0,
+                 "expired_amount": 520_000.0, "recovered": 50_000.0}]
+    return fake_query
+
+
+def test_q10_win_rate_counts_platform_outcome_values():
+    """
+    The platform's outcome values are won / lost / partial / pending. q10 used to
+    count 'overturned' as a win and every non-null outcome as closed, so the live
+    page showed a 0% win rate. Win rate = won / (won + lost + partial).
+    """
+    from engine.questions.q10_deduction_recovery import DeductionRecoveryQuestion
+
+    outcomes = {"wins": 30, "losses": 40, "partials": 30, "pending": 20, "unrecognized": 0}
+    with patch("engine.questions.q10_deduction_recovery.query", side_effect=_q10_fake_query(outcomes)):
+        result = DeductionRecoveryQuestion().run()
+
+    rate = next(k for k in result.key_numbers if k.label == "Dispute win rate")
+    assert rate.value == "30%"
+    assert "30 won of 100 resolved" in rate.context
+    assert "20 pending" in rate.context
+    assert "win rate is 30%" in result.verdict
+
+
+def test_q10_sql_matches_platform_outcome_values():
+    """Guards the SQL itself: the mocked test above can't see a wrong literal."""
+    from engine.questions import q10_deduction_recovery as q10
+
+    for value in ("'won'", "'lost'", "'partial'", "'pending'"):
+        assert value in q10._SQL
+    assert "'overturned'" not in q10._SQL and "'sustained'" not in q10._SQL
+
+
+def test_q10_unrecognized_outcome_fails_loudly():
+    from engine.questions.q10_deduction_recovery import DeductionRecoveryQuestion
+
+    outcomes = {"wins": 30, "losses": 40, "partials": 30, "pending": 20, "unrecognized": 5}
+    with patch("engine.questions.q10_deduction_recovery.query", side_effect=_q10_fake_query(outcomes)):
+        with pytest.raises(RuntimeError):
+            DeductionRecoveryQuestion().run()
+
+
+def test_q09_total_contribution_is_labelled_with_share_and_window():
+    """The total shows its share of revenue and says it is cumulative, not one year."""
+    from engine.questions.q09_channel_profitability import ChannelProfitabilityQuestion
+
+    rows = [
+        {"channel": "Retailer", "gross_revenue": 600.0, "contribution_margin": 300.0, "revenue_share": 0.6},
+        {"channel": "Distributor", "gross_revenue": 350.0, "contribution_margin": 170.0, "revenue_share": 0.35},
+        {"channel": "DTC", "gross_revenue": 50.0, "contribution_margin": 20.0, "revenue_share": 0.05},
+    ]
+    with patch("engine.questions.q09_channel_profitability.query", return_value=rows):
+        result = ChannelProfitabilityQuestion().run()
+
+    total = next(k for k in result.key_numbers if k.label == "Total contribution margin")
+    assert total.value == "$490"
+    assert "49% of $1,000 gross revenue" in total.context
+    assert "cumulative" in total.context
+    assert "+ dispute recoveries" in result.rule_explanation
+    assert "Channel Profitability Analysis" in result.rule_explanation
+
+
+def test_no_unsourced_buyer_or_timing_claims_in_verdict_copy():
+    """
+    Removed 2026-12-06 (no source supports them): claims about what buyers do,
+    retailer sync timing, and "industry expectation". Scans every question module.
+    """
+    from pathlib import Path
+
+    banned = ("buyer running scan review", "buyer notices first", "delays item setup",
+              "next sync window", "Industry expectation")
+    root = Path(__file__).resolve().parent.parent / "engine" / "questions"
+    for path in root.glob("q*.py"):
+        text = path.read_text(encoding="utf-8")
+        for phrase in banned:
+            assert phrase not in text, f"{path.name}: {phrase}"
+
+
+def test_q14_title_makes_no_buyer_claim():
+    from engine.questions.q14_velocity_decay import VelocityDecayQuestion
+
+    assert VelocityDecayQuestion().meta().question == "Which SKUs are slowing down?"
+
+
+def test_q13_states_its_late_asn_definition_on_screen():
+    """
+    Owner ruling 2026-12-06: keep the $8,175 calculation; say on screen that the
+    tool counts an ASN as late when sent after the ship date, and that a
+    retailer's own rule may differ. No retailer is named.
+    """
+    from datetime import date
+
+    from engine.questions.q13_otif_exposure import OtifExposureQuestion
+
+    def fake_query(sql, params=None):
+        if "walmart_late_asn" in sql:
+            return [{"window_year": 2025, "total_shipments": 1000, "late_asn_count": 100,
+                     "late_delivery_count": 50, "asn_late_rate": 0.10, "on_time_rate": 0.95,
+                     "walmart_late_asn": 40}]
+        if "po_month" in sql:
+            return [{"po_month": date(2025, 1, 1), "cases_ordered": 100.0, "cases_delivered": 96.0,
+                     "cases_on_time": 92.0, "cases_ordered_dated": 100.0, "undated_lines": 0,
+                     "undated_first_ship": None, "undated_last_ship": None}]
+        return [{"retailer_name": "Retailer A", "total_shipments": 1000, "late_asn": 100,
+                 "asn_late_rate": 0.10, "on_time_rate": 0.95}]
+
+    with patch("engine.questions.q13_otif_exposure.query", side_effect=fake_query):
+        result = OtifExposureQuestion().run()
+
+    fees = next(k for k in result.key_numbers if k.label.startswith("National mass retailer ASN fees"))
+    assert fees.value == "$1,000"  # 40 late ASNs x $25, calculation unchanged
+    assert "counts an ASN as late when it is sent after the ship date" in result.rule_explanation
+    assert "A retailer's own rule may differ." in result.rule_explanation
+    late = next(k for k in result.key_numbers if k.label.startswith("Late ASN shipments"))
+    assert "sent after the ship date" in late.context
+    for text in (result.rule_explanation, late.context):
+        assert "—" not in text and "–" not in text

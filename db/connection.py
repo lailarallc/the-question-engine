@@ -25,7 +25,11 @@ def _get_engine():
         # sqlalchemy.dialects:postgres"). Normalize to the canonical dialect.
         if url.startswith("postgres://"):
             url = "postgresql://" + url[len("postgres://"):]
-        _engine = create_engine(url)
+        # pool_pre_ping: test each pooled connection before use and replace it if
+        # the database has closed it (restart, idle timeout). Without it the first
+        # verdict after an idle spell failed with "server closed the connection
+        # unexpectedly" and the API returned its 503 (q01, 2026-12-06).
+        _engine = create_engine(url, pool_pre_ping=True)
     return _engine
 
 
