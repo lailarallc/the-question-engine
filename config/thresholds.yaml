@@ -60,7 +60,7 @@ q13:
   walmart_mabd_days: 3                  # MABD = requested_ship_date + 3 days (otif-blind-spot RETAILER_MABD_DAYS; matches canonical otif block)
 
 q14:
-  # Which SKUs are slowing down before the buyer notices?
+  # Which SKUs are slowing down?
   decay_threshold: -0.05                # < -5% velocity change (13 wk vs prior 13 wk) = in decay
   caution_threshold: 0.05               # < +5% growth = caution — weakest momentum in portfolio
 

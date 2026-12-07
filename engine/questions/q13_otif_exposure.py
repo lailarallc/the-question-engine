@@ -227,7 +227,7 @@ class OtifExposureQuestion(BaseQuestion):
                 KeyNumber(
                     label=f"Late ASN shipments, {window_year}",
                     value=f"{late_asn:,} of {total_shipments:,}",
-                    context=f"{asn_late_rate:.1%} of all shipments",
+                    context=f"{asn_late_rate:.1%} of all shipments; late = ASN sent after the ship date",
                 ),
                 KeyNumber(
                     label=f"National mass retailer ASN fees, {window_year}",
@@ -257,7 +257,8 @@ class OtifExposureQuestion(BaseQuestion):
                 f"The data has no prepaid/collect flag, so prepaid is assumed. "
                 f"The OTIF score uses POs dated {window_year}{undated_note}. "
                 f"Window: calendar {window_year}, the same year used in q15. "
-                f"Late ASN = ASN arrived after ship date (asn_sent_late = true in fct_retailer_shipments). "
+                f"This tool counts an ASN as late when it is sent after the ship date "
+                f"(asn_sent_late = true in fct_retailer_shipments). A retailer's own rule may differ. "
                 # Sources (opened 2026-12-06). URLs stay in this comment: their paths
                 # carry the retailer's real name, which never sits beside a figure.
                 #   spscommerce.com/community/articles/walmart-otif-metrics

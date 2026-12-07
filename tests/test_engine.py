@@ -238,3 +238,44 @@ def test_no_unsourced_buyer_or_timing_claims_in_verdict_copy():
         text = path.read_text(encoding="utf-8")
         for phrase in banned:
             assert phrase not in text, f"{path.name}: {phrase}"
+
+
+def test_q14_title_makes_no_buyer_claim():
+    from engine.questions.q14_velocity_decay import VelocityDecayQuestion
+
+    assert VelocityDecayQuestion().meta().question == "Which SKUs are slowing down?"
+
+
+def test_q13_states_its_late_asn_definition_on_screen():
+    """
+    Owner ruling 2026-12-06: keep the $8,175 calculation; say on screen that the
+    tool counts an ASN as late when sent after the ship date, and that a
+    retailer's own rule may differ. No retailer is named.
+    """
+    from datetime import date
+
+    from engine.questions.q13_otif_exposure import OtifExposureQuestion
+
+    def fake_query(sql, params=None):
+        if "walmart_late_asn" in sql:
+            return [{"window_year": 2025, "total_shipments": 1000, "late_asn_count": 100,
+                     "late_delivery_count": 50, "asn_late_rate": 0.10, "on_time_rate": 0.95,
+                     "walmart_late_asn": 40}]
+        if "po_month" in sql:
+            return [{"po_month": date(2025, 1, 1), "cases_ordered": 100.0, "cases_delivered": 96.0,
+                     "cases_on_time": 92.0, "cases_ordered_dated": 100.0, "undated_lines": 0,
+                     "undated_first_ship": None, "undated_last_ship": None}]
+        return [{"retailer_name": "Retailer A", "total_shipments": 1000, "late_asn": 100,
+                 "asn_late_rate": 0.10, "on_time_rate": 0.95}]
+
+    with patch("engine.questions.q13_otif_exposure.query", side_effect=fake_query):
+        result = OtifExposureQuestion().run()
+
+    fees = next(k for k in result.key_numbers if k.label.startswith("National mass retailer ASN fees"))
+    assert fees.value == "$1,000"  # 40 late ASNs x $25, calculation unchanged
+    assert "counts an ASN as late when it is sent after the ship date" in result.rule_explanation
+    assert "A retailer's own rule may differ." in result.rule_explanation
+    late = next(k for k in result.key_numbers if k.label.startswith("Late ASN shipments"))
+    assert "sent after the ship date" in late.context
+    for text in (result.rule_explanation, late.context):
+        assert "—" not in text and "–" not in text

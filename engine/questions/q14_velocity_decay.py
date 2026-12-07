@@ -1,5 +1,5 @@
 """
-Q14: Which SKUs are slowing down before the buyer notices?
+Q14: Which SKUs are slowing down?
 
 Computes trailing 13-week velocity vs prior 13-week velocity for each SKU
 from fct_scan_data. A negative change means the SKU is losing momentum.
@@ -93,7 +93,7 @@ class VelocityDecayQuestion(BaseQuestion):
     def meta(self) -> QuestionMeta:
         return QuestionMeta(
             id="q14",
-            question="Which SKUs are slowing down before the buyer notices?",
+            question="Which SKUs are slowing down?",
             short_label="SKU velocity decay?",
             source_piece="Velocity Decision Tool",
             go_deeper_link="https://lailarallc.com/velocity-decision-tool",
