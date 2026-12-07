@@ -80,7 +80,7 @@ class TradeSpendQuestion(BaseQuestion):
             verdict = (
                 f"{unplanned_rate:.0%} of your deductions are unplanned — "
                 f"compliance fines, shortages, and post-audit clawbacks that were never agreed to. "
-                f"Industry expectation is under {cfg['unplanned_deduction_threshold']:.0%}. "
+                f"The engine's ceiling is {cfg['unplanned_deduction_threshold']:.0%}. "
                 f"That gap represents ${unplanned_amount - total_deductions * cfg['unplanned_deduction_threshold']:,.0f} "
                 f"in recoverable or preventable spend."
             )

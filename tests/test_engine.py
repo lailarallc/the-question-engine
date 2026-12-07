@@ -222,3 +222,19 @@ def test_q09_total_contribution_is_labelled_with_share_and_window():
     assert "cumulative" in total.context
     assert "+ dispute recoveries" in result.rule_explanation
     assert "Channel Profitability Analysis" in result.rule_explanation
+
+
+def test_no_unsourced_buyer_or_timing_claims_in_verdict_copy():
+    """
+    Removed 2026-12-06 (no source supports them): claims about what buyers do,
+    retailer sync timing, and "industry expectation". Scans every question module.
+    """
+    from pathlib import Path
+
+    banned = ("buyer running scan review", "buyer notices first", "delays item setup",
+              "next sync window", "Industry expectation")
+    root = Path(__file__).resolve().parent.parent / "engine" / "questions"
+    for path in root.glob("q*.py"):
+        text = path.read_text(encoding="utf-8")
+        for phrase in banned:
+            assert phrase not in text, f"{path.name}: {phrase}"

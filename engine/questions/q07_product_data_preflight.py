@@ -109,20 +109,19 @@ class ProductDataPreflightQuestion(BaseQuestion):
 
         if critical_rate > cfg["critical_error_threshold"]:
             verdict = (
-                f"{skus_with_any_error} of {total} SKUs ({critical_rate:.0%}) have data errors "
-                f"that will fail a national mass retailer's GDSN submission. "
+                f"{skus_with_any_error} of {total} SKUs ({critical_rate:.0%}) have errors in "
+                f"critical item fields (GTIN-14, UPC, case weight, case dimensions). "
                 f"Worst field: {worst_field[0]} with {worst_field[1]} errors. "
-                f"Do not submit until these are resolved — "
-                f"a failed GDSN sync delays item setup by weeks."
+                f"Do not submit until these are resolved."
             )
             verdict_detail = "do not submit"
         elif critical_rate > cfg["warning_error_threshold"]:
             verdict = (
                 f"{skus_with_any_error} of {total} SKUs ({critical_rate:.0%}) have data issues. "
                 f"Below the do-not-submit threshold but above the warning level. "
-                f"Fix {worst_field[0]} errors ({worst_field[1]} SKUs) before the next sync window."
+                f"Fix {worst_field[0]} errors ({worst_field[1]} SKUs) before submitting."
             )
-            verdict_detail = "fix before next sync"
+            verdict_detail = "fix before submitting"
         else:
             verdict = (
                 f"Product data is clean: {critical_rate:.1%} error rate across {total} SKUs. "
