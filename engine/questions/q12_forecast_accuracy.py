@@ -12,9 +12,11 @@ Rule: MAPE > MAPE_WARNING (30%) = broken / don't plan from it.
 Secondary: median APE surfaces whether errors are systematic or
 driven by a long tail of outlier weeks.
 
-Bias: signed error over the same rows and filters,
-AVG((forecast - actual) / actual) per SKU, then the mean of per-SKU biases
-(macro, like MAPE). Positive = forecast above actual = over-forecast.
+Bias (total units): SUM(forecast - actual) / SUM(actual) over the same rows,
+joins and filters as MAPE. The SQL sums forecast-minus-actual and actual units
+per SKU in the same GROUP BY; Python totals the 50 rows. Positive = forecast
+above actual = over-forecast. Unlike MAPE this is not a mean of per-SKU
+percentages: high-volume SKUs weigh more.
 
 Routes to: Production Demand Forecast.
 
@@ -43,7 +45,8 @@ WITH sku_errors AS (
     SELECT
         sd.sku,
         AVG(ABS(sd.units_sold - f.avg_weekly_units) / NULLIF(sd.units_sold::numeric, 0)) AS sku_mape,
-        AVG((f.avg_weekly_units - sd.units_sold) / NULLIF(sd.units_sold::numeric, 0)) AS sku_bias,
+        SUM(f.avg_weekly_units - sd.units_sold) AS sku_error_units,
+        SUM(sd.units_sold) AS sku_actual_units,
         AVG(f.avg_weekly_units) AS avg_forecast_units
     FROM public_marts.fct_scan_data sd
     JOIN public_marts.fct_distribution f
@@ -56,7 +59,8 @@ SELECT
     e.sku,
     dp.product_name,
     ROUND(e.sku_mape::numeric * 100, 1)     AS mape_pct,
-    ROUND(e.sku_bias::numeric * 100, 1)     AS bias_pct,
+    e.sku_error_units,
+    e.sku_actual_units,
     ROUND(e.avg_forecast_units::numeric, 1) AS avg_forecast_units
 FROM sku_errors e
 JOIN public_marts.dim_products dp ON dp.sku = e.sku
@@ -83,15 +87,20 @@ class ForecastAccuracyQuestion(BaseQuestion):
         mapes = [float(r["mape_pct"]) for r in all_skus]
         mape = round(statistics.mean(mapes), 1)
         median_ape = round(statistics.median(mapes), 1)
-        # Signed error, aggregated the same way as MAPE (mean of per-SKU values).
-        # Positive = forecast above actual = over-forecast.
-        bias = round(statistics.mean(float(r["bias_pct"]) for r in all_skus), 1) + 0.0  # no "-0.0"
+        # Bias on total units: SUM(forecast - actual) / SUM(actual), totalled
+        # here from the per-SKU sums. Positive = forecast above actual = over-forecast.
+        error_units = sum(float(r["sku_error_units"]) for r in all_skus)
+        actual_units = sum(float(r["sku_actual_units"]) for r in all_skus)
+        bias = round(error_units / actual_units * 100, 1) + 0.0  # no "-0.0"
         if bias > 0:
-            bias_sentence = f"Bias is {bias:+.1f}%: the forecast runs above actual sales on average."
+            bias_sentence = (f"Forecast bias on total units is {bias:+.1f}%: "
+                             f"the forecast runs above actual sales.")
         elif bias < 0:
-            bias_sentence = f"Bias is {bias:+.1f}%: the forecast runs below actual sales on average."
+            bias_sentence = (f"Forecast bias on total units is {bias:+.1f}%: "
+                             f"the forecast runs below actual sales.")
         else:
-            bias_sentence = "Bias is 0.0%: the forecast runs neither above nor below actual sales on average."
+            bias_sentence = ("Forecast bias on total units is 0.0%: "
+                             "the forecast runs neither above nor below actual sales.")
         sku_count = len(all_skus)
         cfg = _CFG
 
@@ -159,9 +168,9 @@ class ForecastAccuracyQuestion(BaseQuestion):
             key_numbers=[
                 KeyNumber(label="Forecast MAPE", value=f"{mape:.1f}%"),
                 KeyNumber(
-                    label="Forecast bias",
+                    label="Forecast bias (total units)",
                     value=f"{bias:+.1f}%",
-                    context="Signed error, (forecast - actual) / actual; + means over-forecast",
+                    context="Measured on total units: SUM(forecast - actual) / SUM(actual); + means over-forecast",
                 ),
                 KeyNumber(
                     label="Median SKU error",
@@ -179,8 +188,9 @@ class ForecastAccuracyQuestion(BaseQuestion):
                 f"MAPE computed per SKU: AVG(|actual - forecast| / actual) across active store-weeks. "
                 f"Forecast proxy = fct_distribution.avg_weekly_units. "
                 f"Macro-MAPE = average of per-SKU MAPEs across {sku_count} SKUs. "
-                f"Bias = average of per-SKU AVG((forecast - actual) / actual) over the same rows; "
-                f"positive means the forecast runs above actual (over-forecast). "
+                f"Forecast bias (total units) = SUM(forecast - actual) / SUM(actual) over the same "
+                f"store-weeks as MAPE, measured on total units across all {sku_count} SKUs, "
+                f"not averaged per SKU; positive means the forecast runs above actual (over-forecast). "
                 f"Decision-grade: < {cfg['mape_decision_grade']:.0f}%. "
                 f"Warning: {cfg['mape_decision_grade']:.0f}–{cfg['mape_warning']:.0f}%. "
                 f"Broken: > {cfg['mape_warning']:.0f}%."
