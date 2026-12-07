@@ -186,4 +186,13 @@
 
 **Decision:** Verdict copy states what the data and the engine's thresholds show. A claim about the outside world cites a source opened that day, with the date, in the rule note; a source URL that carries a real retailer name stays in a code comment. Removed on 2026-12-06: q07 GDSN delay and "will fail" claims and "next sync window"; q14's two buyer claims; q04 "Industry expectation". Sourced: q13 (three SPS Commerce articles).
 
-**Not covered:** the q14 question title ("before the buyer notices?") and the pre-rendered `static/pdfs/`, which still carry the old copy until re-rendered.
+**Not covered:** the q14 question title ("before the buyer notices?") and the pre-rendered `static/pdfs/`, which still carry the old copy until re-rendered. Both closed by the owner rulings below.
+
+## 2026-12-06: Owner rulings on PR #4 (q13 late ASN, q14 title, README labels, stale PDFs, q09)
+
+**Decision (owner):**
+1. q13 keeps the $8,175 and its calculation. The page states the tool's definition (an ASN is late when sent after the ship date) and says a retailer's own rule may differ. No retailer is named.
+2. q14's question is "Which SKUs are slowing down?".
+3. The README names no real retailer or distributor; it uses the role labels (national mass retailer, club retailer, natural grocer, regional natural grocer, conventional grocer, Distributor A/B/C).
+4. Stale one-pagers are withheld, not deleted: `config/pdfs.yaml` lists q07, q10, q12, q13, q14. `/api/pdf/<id>` returns 404 for them and the UI hides their links. After `make pdfs` re-renders one, delete its id from that list.
+5. q09 stays as labelled (entry above).
