@@ -279,3 +279,69 @@ def test_q13_states_its_late_asn_definition_on_screen():
     assert "sent after the ship date" in late.context
     for text in (result.rule_explanation, late.context):
         assert "—" not in text and "–" not in text
+
+
+def _q12_rows(bias_pcts, mape_pcts=None):
+    """Mock rows shaped like _SQL_ALL_SKUS output, worst MAPE first."""
+    mape_pcts = mape_pcts or [60.0] * len(bias_pcts)
+    return [
+        {"sku": f"SKU{i}", "product_name": f"Product {i}", "mape_pct": m,
+         "bias_pct": b, "avg_forecast_units": 10.0}
+        for i, (m, b) in enumerate(zip(mape_pcts, bias_pcts))
+    ]
+
+
+def _run_q12(rows):
+    from engine.questions.q12_forecast_accuracy import ForecastAccuracyQuestion
+    with patch("engine.questions.q12_forecast_accuracy.query", return_value=rows):
+        return ForecastAccuracyQuestion().run()
+
+
+def test_q12_sql_computes_signed_bias_over_same_rows():
+    """Bias sits in the same CTE as MAPE (same join and filters), signed forecast minus actual."""
+    from engine.questions.q12_forecast_accuracy import _SQL_ALL_SKUS
+    assert ("AVG((f.avg_weekly_units - sd.units_sold) / NULLIF(sd.units_sold::numeric, 0)) AS sku_bias"
+            in _SQL_ALL_SKUS)
+    assert "bias_pct" in _SQL_ALL_SKUS
+
+
+def test_q12_bias_is_mean_of_per_sku_biases():
+    """
+    Tiny known example. SKU A: forecast 10 vs actuals 5 and 20 ->
+    per-row (10-5)/5 = +1.0, (10-20)/20 = -0.5 -> sku bias +25.0%.
+    SKU B: forecast 9 vs actual 10 -> (9-10)/10 = -10.0%.
+    Macro bias = mean(+25.0, -10.0) = +7.5%. MAPE unchanged = mean(75.0, 45.0) = 60.0%.
+    """
+    result = _run_q12(_q12_rows([25.0, -10.0], [75.0, 45.0]))
+    kn = {k.label: k.value for k in result.key_numbers}
+    assert kn["Forecast MAPE"] == "60.0%"
+    assert kn["Forecast bias"] == "+7.5%"
+    assert "Bias is +7.5%: the forecast runs above actual sales on average." in result.verdict
+
+
+def test_q12_bias_sign_convention():
+    """Positive = forecast above actual (over-forecast); negative = below."""
+    over = _run_q12(_q12_rows([20.0, 30.0]))
+    assert next(k for k in over.key_numbers if k.label == "Forecast bias").value == "+25.0%"
+    assert "runs above actual sales" in over.verdict
+
+    under = _run_q12(_q12_rows([-20.0, -30.0]))
+    assert next(k for k in under.key_numbers if k.label == "Forecast bias").value == "-25.0%"
+    assert "runs below actual sales" in under.verdict
+
+    flat = _run_q12(_q12_rows([10.0, -10.0]))
+    assert next(k for k in flat.key_numbers if k.label == "Forecast bias").value == "+0.0%"
+    assert "neither above nor below" in flat.verdict
+
+
+@pytest.mark.parametrize("mapes", [
+    [80.0, 70.0],   # broken, systemic (median high)
+    [80.0, 5.0, 5.0, 5.0, 200.0],  # broken, long tail (median low)
+    [25.0, 22.0],   # needs improvement
+    [10.0, 5.0],    # decision-grade
+])
+def test_q12_verdict_has_no_long_dashes(mapes):
+    result = _run_q12(_q12_rows([5.0] * len(mapes), mapes))
+    for text in (result.verdict, result.verdict_detail):
+        assert "—" not in text and "–" not in text
+    assert "Bias is +5.0%" in result.verdict
