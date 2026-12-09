@@ -117,4 +117,4 @@ if (nzchar(params$key_numbers_tex)) {
 
 \footnotesize\textcolor{textsec}{Data: Cinderhaven Provisions, a synthetic demonstration dataset (not a client).}
 
-\footnotesize\textcolor{textsec}{Built by Lailara LLC --- data hygiene and analytics consulting for specialty food brands scaling into national retail. lailarallc.com}
+\footnotesize\textcolor{textsec}{Built by Lailara LLC: data hygiene and process hygiene. lailarallc.com}
