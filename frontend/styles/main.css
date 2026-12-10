@@ -161,7 +161,7 @@ main {
   margin-left: 16px;
 }
 .question-card.is-stub .question-meta::after {
-  content: " — answered by the full tool";
+  content: ": answered by the full tool";
 }
 
 /* Verdict panel */
