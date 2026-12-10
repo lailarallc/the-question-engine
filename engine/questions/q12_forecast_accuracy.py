@@ -179,7 +179,7 @@ class ForecastAccuracyQuestion(BaseQuestion):
                 ),
                 KeyNumber(
                     label="Worst SKU",
-                    value=worst_sku["product_name"] if worst_sku else "—",
+                    value=worst_sku["product_name"] if worst_sku else "n/a",
                     context=f"{float(worst_sku['mape_pct']):.1f}% MAPE" if worst_sku else None,
                 ),
             ],

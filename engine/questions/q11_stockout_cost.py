@@ -158,7 +158,7 @@ class StockoutCostQuestion(BaseQuestion):
                 ),
                 KeyNumber(
                     label="Worst SKU",
-                    value=worst["product_name"] if worst else "—",
+                    value=worst["product_name"] if worst else "n/a",
                     context=f"${worst_lost:,.0f} implied" if worst else None,
                 ),
             ],
