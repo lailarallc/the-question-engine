@@ -59,7 +59,7 @@ tex_esc <- function(x) {
 # Output as {=latex} raw block so pandoc passes it verbatim — avoids $ / % misparse.
 cat(paste0("```{=latex}\n",
            "\\textcolor{textsec}{\\small\\textit{",
-           tex_esc(params$scenario), " scenario --- figures reconcile to ",
+           tex_esc(params$scenario), " scenario: figures reconcile to ",
            tex_esc(params$source_piece), "}}\n",
            "```\n"))
 ```
