@@ -125,7 +125,7 @@ class ProductDataPreflightQuestion(BaseQuestion):
         else:
             verdict = (
                 f"Product data is clean: {critical_rate:.1%} error rate across {total} SKUs. "
-                f"All critical fields — GTIN-14, UPC, weight, dimensions — "
+                f"All critical fields (GTIN-14, UPC, weight, dimensions) "
                 f"are within the {cfg['critical_error_threshold']:.0%} threshold. "
                 f"Safe to submit."
             )

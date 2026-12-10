@@ -10,7 +10,7 @@ from engine.registry import registry
 logger = logging.getLogger(__name__)
 
 _FRIENDLY_UNAVAILABLE = (
-    "We couldn't compute this verdict right now — the data source may be unavailable."
+    "We couldn't compute this verdict right now. The data source may be unavailable."
 )
 
 router = APIRouter()

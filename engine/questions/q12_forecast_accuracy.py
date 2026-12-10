@@ -192,7 +192,7 @@ class ForecastAccuracyQuestion(BaseQuestion):
                 f"store-weeks as MAPE, measured on total units across all {sku_count} SKUs, "
                 f"not averaged per SKU; positive means the forecast runs above actual (over-forecast). "
                 f"Decision-grade: < {cfg['mape_decision_grade']:.0f}%. "
-                f"Warning: {cfg['mape_decision_grade']:.0f}–{cfg['mape_warning']:.0f}%. "
+                f"Warning: {cfg['mape_decision_grade']:.0f}-{cfg['mape_warning']:.0f}%. "
                 f"Broken: > {cfg['mape_warning']:.0f}%."
             ),
             go_deeper_link=self.meta().go_deeper_link,

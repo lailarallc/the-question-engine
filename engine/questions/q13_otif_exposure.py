@@ -181,7 +181,7 @@ class OtifExposureQuestion(BaseQuestion):
                 f"Worst account: {worst_retailer['retailer_name']} at {float(worst_retailer['asn_late_rate']):.1%} late ASN rate. "
                 f"{delivery_note}"
             )
-            verdict_detail = f"{asn_late_rate:.1%} ASN late — ${exposure:,.0f} national mass retailer ASN fees ({window_year})"
+            verdict_detail = f"{asn_late_rate:.1%} ASN late, ${exposure:,.0f} national mass retailer ASN fees ({window_year})"
         else:
             verdict = (
                 f"ASN compliance is clean in {window_year}: {asn_late_rate:.1%} ASN late rate "
@@ -193,7 +193,7 @@ class OtifExposureQuestion(BaseQuestion):
         if undated_lines:
             first, last = min(undated_ships), max(undated_ships)
             undated_note = (
-                f"; {undated_lines:,} lines shipped {first:%b} {first.day}–{last:%b} {last.day} "
+                f"; {undated_lines:,} lines shipped {first:%b} {first.day}-{last:%b} {last.day} "
                 f"with no delivery date yet are excluded (counting them as late gives "
                 f"{wm_on_time_undated_late:.1%}, "
                 f"{'still passing' if wm_on_time_undated_late >= on_time_target else 'below target'})"

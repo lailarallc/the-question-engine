@@ -7,7 +7,7 @@ async function fetchQuestions() {
 }
 
 const FRIENDLY_UNAVAILABLE =
-  "We couldn't compute this verdict right now — the data source may be unavailable.";
+  "We couldn't compute this verdict right now. The data source may be unavailable.";
 
 async function fetchVerdict(questionId) {
   const res = await fetch(`${API_BASE}/verdict/${questionId}`, { method: "POST" });

@@ -59,7 +59,7 @@ class ChannelProfitabilityQuestion(BaseQuestion):
             neg_names = ", ".join(r["channel"] for r in negatives)
             neg_total = sum(float(r["contribution_margin"]) for r in negatives)
             verdict = (
-                f"{neg_names} {'is' if len(negatives) == 1 else 'are'} contribution-margin negative — "
+                f"{neg_names} {'is' if len(negatives) == 1 else 'are'} contribution-margin negative: "
                 f"${abs(neg_total):,.0f} drag on the business after COGS, deductions, and trade spend. "
                 f"Every dollar of revenue from {'this channel' if len(negatives) == 1 else 'these channels'} "
                 f"is destroying value. "
@@ -72,7 +72,7 @@ class ChannelProfitabilityQuestion(BaseQuestion):
                 f"All channels are contribution-margin positive. "
                 f"{best['channel']} leads with ${float(best['contribution_margin']):,.0f} "
                 f"({float(best['revenue_share']):.0%} of revenue). "
-                f"{worst['channel']} is weakest at ${float(worst['contribution_margin']):,.0f} — "
+                f"{worst['channel']} is weakest at ${float(worst['contribution_margin']):,.0f}, "
                 f"positive but worth watching given its cost structure."
             )
             verdict_detail = "all channels positive"

@@ -86,7 +86,7 @@ class SkuRationalizationQuestion(BaseQuestion):
                 f"All {n_total} active SKUs are above the velocity floor "
                 f"({cfg['velocity_floor_units_per_week']} units/week/store) "
                 f"or the margin floor ({cfg['margin_floor']:.0%}). "
-                f"{len(watch)} SKUs are on watch — one poor quarter away from the list."
+                f"{len(watch)} SKUs are on watch, one poor quarter away from the list."
             )
             verdict_detail = "no kills"
         else:
@@ -97,7 +97,7 @@ class SkuRationalizationQuestion(BaseQuestion):
                 f"{n_kill} of {n_total} SKUs qualify for immediate discontinuation: "
                 f"below {cfg['velocity_floor_units_per_week']} units/week AND below "
                 f"{cfg['margin_floor']:.0%} margin. "
-                f"Worst offender: {worst['product_name']} — "
+                f"Worst offender: {worst['product_name']}, "
                 f"{float(worst['avg_weekly_velocity']):.1f} units/week at "
                 f"{float(worst['margin_pct']):.0%} margin. "
                 f"Cutting these SKUs removes ~${dead_wholesale:,.0f}/year in low-margin revenue "
@@ -136,7 +136,7 @@ class SkuRationalizationQuestion(BaseQuestion):
             rule_explanation=(
                 f"Kill = avg_weekly_velocity < {cfg['velocity_floor_units_per_week']} units/week/store "
                 f"AND margin_pct < {cfg['margin_floor']:.0%}. "
-                f"Both conditions required — slow + profitable = watch list, not kill list. "
+                f"Both conditions required: slow + profitable = watch list, not kill list. "
                 f"Thresholds from SKU Rationalization Framework."
             ),
             go_deeper_link=self.meta().go_deeper_link,

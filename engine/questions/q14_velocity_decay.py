@@ -116,7 +116,7 @@ class VelocityDecayQuestion(BaseQuestion):
             verdict = (
                 f"{decaying} of {total_skus} SKUs are in active velocity decline "
                 f"(13-week vs prior 13-week < {cfg['decay_threshold']:.0%}). "
-                f"Worst: {worst['product_name']} — "
+                f"Worst: {worst['product_name']}, "
                 f"{float(worst['recent_13wk']):,.0f} units/week now vs "
                 f"{float(worst['prior_13wk']):,.0f} prior ({float(worst['pct_change']):+.1f}%)."
             )
@@ -134,7 +134,7 @@ class VelocityDecayQuestion(BaseQuestion):
             verdict = (
                 f"All {total_skus} SKUs are accelerating: portfolio average {avg_change:+.1f}% "
                 f"(13-week vs prior 13-week). "
-                f"Slowest momentum: {worst['product_name']} at {float(worst['pct_change']):+.1f}% — "
+                f"Slowest momentum: {worst['product_name']} at {float(worst['pct_change']):+.1f}%, "
                 f"still growing but the weakest in the portfolio. "
                 f"No decay to act on today."
             )
