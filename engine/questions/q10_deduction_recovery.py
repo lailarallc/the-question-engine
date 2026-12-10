@@ -99,7 +99,7 @@ class DeductionRecoveryQuestion(BaseQuestion):
 
         left_on_table = expired_rate > cfg["disputable_threshold"]
         broken_process = win_rate < cfg["win_rate_floor"] and resolved > 0
-        win_count = f"{wins:,} of {resolved:,} resolved disputes won outright"
+        win_count = f"{wins:,} of {resolved:,} resolved retailer disputes won outright"
 
         if left_on_table and broken_process:
             verdict = (
@@ -170,7 +170,8 @@ class DeductionRecoveryQuestion(BaseQuestion):
                     value=f"{win_rate:.0%}",
                     context=(
                         f"{wins:,} won of {resolved:,} resolved; "
-                        f"{partials:,} partial, {pending:,} pending"
+                        f"{partials:,} partial, {pending:,} pending. "
+                        f"Retailer disputes only; distributor disputes are not in this count"
                     ),
                 ),
                 KeyNumber(
