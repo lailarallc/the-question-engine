@@ -91,7 +91,7 @@ class WeightCostQuestion(BaseQuestion):
         if total_compliance > 0:
             verdict = (
                 f"Realized compliance deductions tied to weight/dimension/label issues: "
-                f"${total_compliance:,.0f} — averaging ${avg_per_incident:,.0f} per incident. "
+                f"${total_compliance:,.0f}, averaging ${avg_per_incident:,.0f} per incident. "
                 f"{weight_errors} of {total_skus} SKUs ({error_rate:.0%}) have missing or zero "
                 f"case weight data, creating ongoing exposure. "
                 f"Projected annual risk at current error rate: ${projected_annual:,.0f}."
@@ -100,7 +100,7 @@ class WeightCostQuestion(BaseQuestion):
         else:
             verdict = (
                 f"{weight_errors} of {total_skus} SKUs ({error_rate:.0%}) have weight data gaps. "
-                f"No compliance deductions found matching weight/dimension issues — but this data "
+                f"No compliance deductions found matching weight/dimension issues, but this data "
                 f"risk is active. At ${avg_case_cost:,.0f} average case cost and "
                 f"{total_shipments} historical shipments, one systemic error would be costly."
             )

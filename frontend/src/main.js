@@ -69,7 +69,7 @@ async function loadVerdict(questionId) {
     // The API returns a plain-language `detail` for failures; fall back to a
     // friendly message rather than surfacing raw error text.
     const friendly = err.friendlyMessage || err.message ||
-      "We couldn't compute this verdict right now — the data source may be unavailable.";
+      "We couldn't compute this verdict right now. The data source may be unavailable.";
     const banner = document.createElement("div");
     banner.className = "error-banner";
     banner.textContent = friendly;

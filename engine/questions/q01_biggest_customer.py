@@ -87,7 +87,7 @@ class BiggestCustomerQuestion(BaseQuestion):
         if concentrated and high_burden:
             verdict = (
                 f"{top['retailer_name']} is {concentration:.0%} of your revenue "
-                f"but claws back {deduction_rate:.0%} of every invoice through deductions — "
+                f"but claws back {deduction_rate:.0%} of every invoice through deductions, "
                 f"nearly {deduction_rate / avg_deduction_rate:.1f}× the portfolio average. "
                 f"Renegotiate terms before walking; three of the five cost-to-serve levers are fixable."
             )
@@ -96,21 +96,21 @@ class BiggestCustomerQuestion(BaseQuestion):
             verdict = (
                 f"{top['retailer_name']} is {concentration:.0%} of your revenue "
                 f"with a manageable {deduction_rate:.0%} deduction rate. "
-                f"Concentration is the risk — build a second account to at least "
+                f"Concentration is the risk: build a second account to at least "
                 f"{cfg['target_second_account_share']:.0%} before the next negotiation."
             )
             verdict_detail = "concentrated but acceptable deductions"
         elif high_burden:
             verdict = (
                 f"{top['retailer_name']} has a high deduction rate ({deduction_rate:.0%}) "
-                f"but is only {concentration:.0%} of revenue — manageable risk. "
+                f"but is only {concentration:.0%} of revenue, manageable risk. "
                 f"Still worth a deduction audit before the next contract renewal."
             )
             verdict_detail = "high deductions but not concentrated"
         else:
             verdict = (
                 f"Your largest account is {concentration:.0%} of revenue "
-                f"with a {deduction_rate:.0%} deduction rate — both within normal range. "
+                f"with a {deduction_rate:.0%} deduction rate, both within normal range. "
                 f"Nothing to act on today."
             )
             verdict_detail = "healthy"

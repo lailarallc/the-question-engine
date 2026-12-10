@@ -140,7 +140,7 @@ class CashConversionQuestion(BaseQuestion):
         if deduction_drag_fires and dso_fires:
             verdict = (
                 f"Cash is tight for two compounding reasons. "
-                f"First, {avg_deduction_rate:.1f}% of every remittance is deducted before it arrives — "
+                f"First, {avg_deduction_rate:.1f}% of every remittance is deducted before it arrives: "
                 f"${total_deductions:,.0f} gone out of ${total_gross:,.0f} invoiced. "
                 f"Second, cash takes {avg_dso:.0f} days to arrive after delivery "
                 f"(above the {cfg['dso_warning']}-day warning threshold), "
@@ -152,9 +152,9 @@ class CashConversionQuestion(BaseQuestion):
         elif deduction_drag_fires:
             verdict = (
                 f"Deduction drag is the culprit: {avg_deduction_rate:.1f}% of every invoiced dollar "
-                f"disappears as deductions before cash arrives — "
+                f"disappears as deductions before cash arrives, "
                 f"${total_deductions:,.0f} deducted across {payment_count} remittances. "
-                f"DSO is {avg_dso:.0f} days — within range. "
+                f"DSO is {avg_dso:.0f} days, within range. "
                 f"Worst account: {worst_deduction_retailer['retailer_name']} "
                 f"at {float(worst_deduction_retailer['deduction_pct']):.1f}% deduction rate."
             )
@@ -220,7 +220,7 @@ class CashConversionQuestion(BaseQuestion):
             rule_explanation=(
                 f"Deduction drag = avg(total_deductions / gross_amount) from fct_retailer_payments. "
                 f"DSO = order-value-weighted days from PO date to remittance, each order matched to "
-                f"remittances received 25–55 days after the start of its PO month (canonical method). "
+                f"remittances received 25-55 days after the start of its PO month (canonical method). "
                 f"Working capital = {annual_year} gross remittances ÷ 365 × DSO. "
                 f"Fires when deduction rate > {cfg['deduction_drag_warning']:.0%} OR DSO > {cfg['dso_warning']} days. "
                 f"Thresholds from Contract-to-Cash Lifecycle."

@@ -1,5 +1,5 @@
 ---
-title: "Ask Cinderhaven — `r params$question`"
+title: "Ask Cinderhaven: `r params$question`"
 format:
   pdf:
     documentclass: article

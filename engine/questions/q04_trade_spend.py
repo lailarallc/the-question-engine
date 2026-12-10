@@ -78,7 +78,7 @@ class TradeSpendQuestion(BaseQuestion):
 
         if unplanned_rate > cfg["unplanned_deduction_threshold"]:
             verdict = (
-                f"{unplanned_rate:.0%} of your deductions are unplanned — "
+                f"{unplanned_rate:.0%} of your deductions are unplanned: "
                 f"compliance fines, shortages, and post-audit clawbacks that were never agreed to. "
                 f"The engine's ceiling is {cfg['unplanned_deduction_threshold']:.0%}. "
                 f"That gap represents ${unplanned_amount - total_deductions * cfg['unplanned_deduction_threshold']:,.0f} "
@@ -128,7 +128,7 @@ class TradeSpendQuestion(BaseQuestion):
             rule_explanation=(
                 f"Unplanned = compliance + shortage + damage + post-audit deduction types. "
                 f"Fires when unplanned share > {cfg['unplanned_deduction_threshold']:.0%} of total deductions. "
-                f"Uses distressed scenario — full deduction universe including expired and disputed. "
+                f"Uses distressed scenario: full deduction universe including expired and disputed. "
                 f"Thresholds from Trade Spend Diagnostic."
             ),
             go_deeper_link=self.meta().go_deeper_link,

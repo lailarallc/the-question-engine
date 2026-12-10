@@ -108,7 +108,7 @@ class StockoutCostQuestion(BaseQuestion):
 
         if total_lost > cfg["stockout_cost_threshold"]:
             verdict = (
-                f"${total_lost:,.0f} in implied revenue was left on the shelf — "
+                f"${total_lost:,.0f} in implied revenue was left on the shelf: "
                 f"active SKU-store authorizations with zero scan velocity across {zero_weeks:,} store-weeks. "
                 f"Worst offender: {worst['product_name']} at ${worst_lost:,.0f} implied lost "
                 f"({int(worst['zero_weeks']):,} zero-velocity weeks). "
@@ -158,7 +158,7 @@ class StockoutCostQuestion(BaseQuestion):
                 ),
                 KeyNumber(
                     label="Worst SKU",
-                    value=worst["product_name"] if worst else "—",
+                    value=worst["product_name"] if worst else "n/a",
                     context=f"${worst_lost:,.0f} implied" if worst else None,
                 ),
             ],
