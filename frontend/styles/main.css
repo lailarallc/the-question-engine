@@ -369,4 +369,10 @@ main {
   .hook-title { font-size: 24px; }
   .key-numbers { flex-direction: column; gap: 12px; }
   .verdict-header { flex-direction: column; gap: 4px; }
+  /* Cards stack: question on its own line, then meta and the link wrap below. */
+  .question-card { flex-wrap: wrap; align-items: flex-start; gap: 8px 12px; padding: 16px; }
+  .question-text { flex: 1 1 100%; min-width: 0; overflow-wrap: anywhere; }
+  .question-meta { margin-left: 0; white-space: normal; min-width: 0; overflow-wrap: anywhere; }
+  .card-pdf-link { margin-left: 0; }
+  .verdict-scenario { white-space: normal; }
 }
