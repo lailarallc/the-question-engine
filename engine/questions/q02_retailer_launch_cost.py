@@ -28,7 +28,7 @@ _CFG = yaml.safe_load(
 # this size has to fund a cash trough before the first payment clears.
 _MODELED_GROSS_YEAR1 = 637_312
 _MODELED_NET_CASH_YEAR1 = -1_583.89   # prints -$1,584
-_MODELED_PEAK_TROUGH = -91_978.67     # prints -$91,979, Month 1
+_MODELED_PEAK_TROUGH = -91_978.67     # trough; shown as a $91,979 financing need, Month 1
 
 _SQL_REVENUE = """
 SELECT
@@ -153,7 +153,7 @@ class RetailerLaunchCostQuestion(BaseQuestion):
                 ),
                 KeyNumber(
                     label="Modeled peak financing need",
-                    value=f"-${abs(_MODELED_PEAK_TROUGH):,.0f}",
+                    value=f"${abs(_MODELED_PEAK_TROUGH):,.0f}",
                     context=f"Month 1, on ${_MODELED_GROSS_YEAR1:,.0f} gross: Cost of Saying Yes launch model",
                 ),
                 KeyNumber(

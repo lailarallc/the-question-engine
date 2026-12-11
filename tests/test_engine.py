@@ -365,3 +365,21 @@ def test_q12_verdict_has_no_long_dashes(mapes):
     for text in (result.verdict, result.verdict_detail, bias.label, bias.context):
         assert "—" not in text and "–" not in text
     assert "Forecast bias on total units is +5.0%" in result.verdict
+
+
+def test_q02_peak_financing_need_key_number_is_a_positive_amount():
+    """A financing need is an amount to raise: the key number matches the verdict text."""
+    from engine.questions.q02_retailer_launch_cost import RetailerLaunchCostQuestion
+
+    def fake_query(sql, *a, **k):
+        if "fct_promotions" in sql:
+            return [{"retailer": "Big Box Co", "total_promo_cost": 10_000, "promo_count": 2}]
+        return [{"retailer_name": "Big Box Co", "total_revenue": 120_000, "relationship_months": 12,
+                 "first_order": None, "last_order": None}]
+
+    with patch("engine.questions.q02_retailer_launch_cost.query", side_effect=fake_query):
+        result = RetailerLaunchCostQuestion().run()
+
+    kn = {k.label: k.value for k in result.key_numbers}
+    assert kn["Modeled peak financing need"] == "$91,979"
+    assert "$91,979 of working capital" in result.verdict
