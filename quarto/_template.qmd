@@ -3,11 +3,15 @@ title: "Ask Cinderhaven: `r params$question`"
 format:
   pdf:
     documentclass: article
+    # 0.6in margins = the Lailara design system print page setup (US Letter,
+    # 0.6-inch margins). Was 0.8in. With the gaps under the scenario line and above
+    # the footer halved (0.3in -> 0.15in, 0.5in -> 0.25in), q10 and q12 fit on
+    # one page again. No font size changed.
     geometry:
-      - top=0.8in
-      - bottom=0.8in
-      - left=0.8in
-      - right=0.8in
+      - top=0.6in
+      - bottom=0.6in
+      - left=0.6in
+      - right=0.6in
     fontsize: 11pt
     include-in-header:
       - text: |
@@ -55,12 +59,12 @@ tex_esc <- function(x) {
 # Output as {=latex} raw block so pandoc passes it verbatim — avoids $ / % misparse.
 cat(paste0("```{=latex}\n",
            "\\textcolor{textsec}{\\small\\textit{",
-           tex_esc(params$scenario), " scenario --- figures reconcile to ",
+           tex_esc(params$scenario), " scenario: figures reconcile to ",
            tex_esc(params$source_piece), "}}\n",
            "```\n"))
 ```
 
-\vspace{0.3in}
+\vspace{0.15in}
 
 ## `r params$question`
 
@@ -113,7 +117,7 @@ if (nzchar(params$key_numbers_tex)) {
 
 `r params$go_deeper_label`: `r params$go_deeper_link`
 
-\vspace{0.5in}
+\vspace{0.25in}
 
 \footnotesize\textcolor{textsec}{Data: Cinderhaven Provisions, a synthetic demonstration dataset (not a client).}
 
