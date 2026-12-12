@@ -8,6 +8,15 @@ _Last updated: 2026-12-11_
 
 ---
 
+## 2026-12-12 — NEEDS-YOU items (local commits only)
+
+- 2026-12-12 #3 q11: pre-authorization weeks excluded, rule note matches the code, q11 PDF withheld; 9 new tests (DECISIONS 2026-12-12). Figure not re-run: no non-production copy.
+- 2026-12-12 #4 q04: BLOCKED. No scenario column or distressed data in the warehouse marts; nothing changed (DECISIONS 2026-12-12).
+- 2026-12-12 #18 superuser login: held by the owner, nothing done.
+- 2026-12-12 #32 deploy gate: branch `claude/deploy-needs-tests-2026-12-12`, worktree `the-question-engine-deploy-needs-tests-2026-12-12`; `fly-deploy.yml` runs the unit tests and deploy `needs: tests`.
+
+---
+
 ## 2026-12-11 — /improve pass
 
 **Done (local commits on the branch above):**
