@@ -457,6 +457,8 @@ def test_q11_rule_note_describes_the_authorization_rule():
     assert "authorized_date" in note
     assert "weeks_with_sales" in note
     assert "Weeks before a store was authorized are not counted" in note
+    assert "never scanned adds stockout weeks but no dollars" in note
+    assert "avg_weekly_units_when_selling" not in note
     assert "for that store-week" not in note
     assert "—" not in note and "–" not in note
 

@@ -213,7 +213,7 @@ Carried from earlier 2026-09-24:
 | q08 | $142K realized + $264K projected | 3 of 50 SKUs have weight data gaps |
 | q09 | **2 channels negative** | Distributor + Retailer lose money; DTC +$442K |
 | q10 | **money left + broken process** | 61% expired deductions, win rate below 50% |
-| q11 | **$4.6M implied stockout cost** | 144,790 zero-velocity store-weeks at authorized locations |
+| q11 | within range | $201,250 implied stockout cost, 21,840 zero-velocity store-weeks (under the $250K threshold). *2026-12-12: was $4.6M / 144,790 (set 2026-06-10, stale; last render $4,768,273 / 142,144). The old count charged weeks before a store was authorized as stockouts; checked on the 2026-12-02 backup: no store sold a SKU before its authorization date. Owner accepted 2026-12-12. Not re-published; q11 PDF stays withheld until re-rendered.* |
 | q12 | **43.9% MAPE — forecast broken** | Forecast errors > 30% threshold; worst SKU needs investigation |
 | q13 | **8.6% ASN late — $8,175 exposure** | 327 national mass retailer late ASNs in 2025 × $25/PO (national mass retailer only; other retailers' fees unknown). *2026-09-23: was $801K at $200/incident — $200 is the DSDC "ASN Not Downloaded" fee, not Late ASN. 2026-09-24: was $100,150 (4,006 late ASNs, all 6 retailers, 3 years).* |
 | q14 | all SKUs accelerating | Portfolio +36.2% avg; slowest is Everything Bagel Spread at +24.7% |

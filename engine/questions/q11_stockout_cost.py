@@ -192,7 +192,8 @@ class StockoutCostQuestion(BaseQuestion):
                 f"the fct_scan_data weeks ending on or after its authorized_date, "
                 f"minus the weeks it had any scan (weeks_with_sales, counted over all weeks), floored at 0. "
                 f"Weeks before a store was authorized are not counted. "
-                f"Implied cost = stockout weeks × avg_weekly_units_when_selling × wholesale_price. "
+                f"Implied cost = stockout weeks × avg_weekly_units (average units in the weeks it scanned) × wholesale_price; "
+                f"an authorization that never scanned adds stockout weeks but no dollars. "
                 f"Fires when total implied cost > ${cfg['stockout_cost_threshold']:,.0f}. "
                 f"Routes to The 150 Cases You Didn't Ship."
             ),
