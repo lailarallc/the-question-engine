@@ -4,6 +4,7 @@ from fastapi import APIRouter, HTTPException
 
 from api.models.schemas import VerdictResponse, QuestionMeta
 from api.routers.pdf import PDFS_WITHHELD
+from engine import provenance
 from engine.base import NoDataError
 from engine.registry import registry
 
@@ -41,7 +42,7 @@ def run_verdict(question_id: str):
     if q.meta().is_stub:
         raise HTTPException(status_code=503, detail="This question is not yet implemented")
     try:
-        return q.run()
+        return provenance.apply(q.run())
     except NoDataError as exc:
         logger.warning("Verdict %s returned no data: %s", question_id, exc)
         raise HTTPException(status_code=503, detail=_FRIENDLY_UNAVAILABLE)

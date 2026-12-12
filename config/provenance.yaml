@@ -1,0 +1,74 @@
+# Figures derived from the database that have no canon key (the 2026-12-12
+# reconciliation of every DB-sourced figure against reference/canonical_values.json
+# and CINDERHAVEN_CANONICAL.md). Owner ruling 2026-12-12: each one carries a visible
+# "derived from the database, not canon" label until it gets a canon key, which
+# needs the owner's signature. engine/provenance.py applies this to every verdict
+# (API, page and PDF).
+#
+# key_numbers: key-number labels (exact, or the start of the label) to mark.
+# also: the other database-derived figures on the page, in plain words.
+# When a figure gets a canon key, delete it here.
+
+q01:
+  key_numbers:
+    - "Biggest account net deductions as a share of order value"
+    - "Portfolio avg net deductions as a share of order value"
+  also: "the chart's net-deduction shares and the five smaller revenue shares"
+q02:
+  key_numbers:
+    - "Slowest revenue-coverage"
+  also: "the chart's revenue-to-promo ratios and coverage months"
+q03:
+  key_numbers: []
+  also: "the slowest SKU's velocity and margin in the verdict, and the chart's per-SKU values"
+q04:
+  key_numbers: []
+  also: "the verdict's dollar gap, and the chart's amounts by type except promo billback"
+q07:
+  key_numbers:
+    - "SKUs with errors"
+    - "Critical error rate"
+  also: "the chart's GTIN-14, UPC and weight counts, and the example SKUs"
+q08:
+  key_numbers:
+    - "Realized compliance deductions"
+    - "SKUs with weight data gaps"
+    - "Projected annual exposure"
+  also: "the verdict's average per incident, and the chart's amounts by type"
+q09:
+  key_numbers:
+    - "Total contribution margin"
+  also: "the total gross revenue, and each channel's revenue share in the verdict and chart"
+q10:
+  key_numbers:
+    - "Expired without dispute"
+    - "Still recoverable"
+  also: "the disputed dollars behind the win rate, and the chart's per-retailer expired and recovered amounts"
+q11:
+  key_numbers:
+    - "Implied stockout cost"
+    - "Zero-velocity store-weeks"
+    - "Worst SKU"
+  also: "the chart's per-SKU values"
+q12:
+  key_numbers:
+    - "Forecast MAPE"
+    - "Forecast bias (total units)"
+    - "Median SKU error"
+    - "Worst SKU"
+  also: "the chart's per-SKU values"
+q13:
+  key_numbers:
+    - "Late ASN shipments"
+    - "National mass retailer ASN fees"
+  also: "the worst account's rate, the chart's per-retailer values, and the undated-lines figures in this note"
+q14:
+  key_numbers:
+    - "SKUs in decay"
+    - "SKUs in caution"
+    - "Portfolio avg change"
+  also: "the worst SKU's velocities in the verdict, and the chart's per-SKU values"
+q15:
+  key_numbers:
+    - "Working capital in transit"
+  also: "the chart's DSO by retailer"

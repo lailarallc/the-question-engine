@@ -215,8 +215,26 @@ main {
 .key-numbers {
   display: flex;
   gap: 24px;
-  margin-bottom: 40px;
+  margin-bottom: 0;
   flex-wrap: wrap;
+}
+/* One-line legend: "derived from the database, not canon". Footnote style. */
+.kn-legend {
+  font-size: 11px;
+  font-style: italic;
+  color: var(--text-secondary);
+  margin: 12px 0 40px;
+  max-width: 720px;
+}
+.kn-legend:empty {
+  margin-top: 0;
+}
+.kn-mark {
+  font-family: 'Source Sans 3', sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--text-secondary);
+  margin-left: 2px;
 }
 .key-number {
   background: #fff;

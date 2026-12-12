@@ -87,7 +87,7 @@ if (nzchar(params$verdict_detail)) {
 }
 ```
 
-\vspace{0.2in}
+\vspace{0.1in}
 
 ---
 
@@ -111,13 +111,13 @@ if (nzchar(params$key_numbers_tex)) {
 
 `r params$rule_explanation`
 
-\vspace{0.2in}
+\vspace{0.1in}
 
 ### Go deeper
 
 `r params$go_deeper_label`: `r params$go_deeper_link`
 
-\vspace{0.25in}
+\vspace{0.15in}
 
 \footnotesize\textcolor{textsec}{Data: Cinderhaven Provisions, a synthetic demonstration dataset (not a client).}
 
