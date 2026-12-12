@@ -459,3 +459,31 @@ def test_q11_rule_note_describes_the_authorization_rule():
     assert "Weeks before a store was authorized are not counted" in note
     assert "for that store-week" not in note
     assert "—" not in note and "–" not in note
+
+
+def test_q11_empty_scan_range_raises_no_data_error():
+    """No scan weeks (MIN/MAX are NULL) is missing data, not a crash."""
+    from datetime import date
+    from engine.base import NoDataError
+
+    row = _q11_row("A", "S1", date(2023, 1, 1), 0)
+    row["first_week"] = row["last_week"] = None
+    with pytest.raises(NoDataError):
+        _run_q11([row])
+
+
+def test_q11_accepts_decimals_and_breaks_ties_by_name():
+    """psycopg2 returns Decimal for numerics; SKUs with equal cost rank in a fixed order."""
+    from datetime import date
+    from decimal import Decimal
+
+    rows = [
+        _q11_row(sku, store, date(2023, 1, 1), Decimal(12),
+                 avg_units=Decimal("1.50"), price=Decimal("4.00"))
+        for sku, store in (("B", "S1"), ("A", "S2"))
+    ]
+    result = _run_q11(rows)
+    kn = {k.label: k.value for k in result.key_numbers}
+    assert kn["Zero-velocity store-weeks"] == "2"
+    assert kn["Implied stockout cost"] == "$12"   # 2 × 1 week × 1.5 units × $4
+    assert [d["sku"] for d in result.chart.data] == ["Product A", "Product B"]

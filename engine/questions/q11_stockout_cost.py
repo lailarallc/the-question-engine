@@ -89,6 +89,8 @@ class StockoutCostQuestion(BaseQuestion):
 
     def run(self) -> VerdictResponse:
         rows = query(_SQL_AUTHORIZATIONS)
+        if rows and (rows[0]["first_week"] is None or rows[0]["last_week"] is None):
+            raise NoDataError("q11: fct_scan_data has no weeks")
 
         by_sku_totals: dict[str, dict] = {}
         stores = set()
@@ -116,7 +118,10 @@ class StockoutCostQuestion(BaseQuestion):
         if not by_sku_totals:
             raise NoDataError("q11: no stockout data returned")
 
-        by_sku = sorted(by_sku_totals.values(), key=lambda s: s["implied_lost"], reverse=True)[:8]
+        by_sku = sorted(
+            by_sku_totals.values(),
+            key=lambda s: (-s["implied_lost"], -s["zero_weeks"], s["product_name"]),
+        )[:8]
         total_lost = round(total_lost)
         active_stores = len(stores)
         cfg = _CFG
@@ -185,7 +190,7 @@ class StockoutCostQuestion(BaseQuestion):
             rule_explanation=(
                 f"Stockout weeks = for each active fct_distribution record (is_active=true), "
                 f"the fct_scan_data weeks ending on or after its authorized_date, "
-                f"minus the weeks it had any scan (weeks_with_sales), floored at 0. "
+                f"minus the weeks it had any scan (weeks_with_sales, counted over all weeks), floored at 0. "
                 f"Weeks before a store was authorized are not counted. "
                 f"Implied cost = stockout weeks × avg_weekly_units_when_selling × wholesale_price. "
                 f"Fires when total implied cost > ${cfg['stockout_cost_threshold']:,.0f}. "
