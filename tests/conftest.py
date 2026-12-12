@@ -13,5 +13,7 @@ def client():
 def _empty_verdict_cache():
     """Each test starts and ends with no cached verdicts."""
     verdict._verdict_cache.clear()
+    verdict._failed_at.clear()
     yield
     verdict._verdict_cache.clear()
+    verdict._failed_at.clear()
