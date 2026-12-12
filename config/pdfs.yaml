@@ -2,4 +2,6 @@
 # is older than the live verdict. The API returns 404 for these ids and the UI
 # hides their download links. The files stay on disk.
 # To re-enable one after `make pdfs` re-renders it, delete its id from this list.
-withheld: []
+# q11: stockout rule changed 2026-12-12 (pre-authorization weeks excluded); the
+# committed one-pager still shows the old figure. Re-render, then remove.
+withheld: [q11]

@@ -2,17 +2,24 @@
 Q11: What did the orders I couldn't fill actually cost me?
 
 Measures implied revenue lost to on-shelf stockouts: active SKU-store
-authorizations where scan velocity was zero for a given week (product
-was supposed to be on shelf but wasn't selling).
+authorizations with weeks of zero scans after the store was authorized
+(product was supposed to be on shelf but wasn't selling).
 
 Rule: if total implied stockout cost > STOCKOUT_COST_THRESHOLD, verdict fires
 naming the total figure and the single worst offending SKU.
 
-Computation avoids a CROSS JOIN: uses fct_distribution.weeks_with_sales
-(weeks with actual scans) vs total weeks in scan_data range.
+Computation avoids a CROSS JOIN over store-weeks: for each active authorization,
+authorized weeks = scan weeks (fct_scan_data range) ending on or after
+fct_distribution.authorized_date; zero weeks = authorized weeks minus
+fct_distribution.weeks_with_sales, floored at 0. Weeks before a store was
+authorized are not stockouts (fixed 2026-12-12; before that every store was
+charged the full scan range).
 
 Routes to: The 150 Cases You Didn't Ship.
 """
+import math
+from datetime import date, datetime
+
 import yaml
 from pathlib import Path
 
@@ -25,59 +32,48 @@ _CFG = yaml.safe_load(
     (Path(__file__).parent.parent.parent / "config" / "thresholds.yaml").read_text()
 )["q11"]
 
-_SQL_SUMMARY = """
+# One row per active authorization (about 10K rows), with the scan-week range on
+# every row. Weeks per authorization are counted in Python (authorized_weeks).
+_SQL_AUTHORIZATIONS = """
 WITH scan_range AS (
-    SELECT CEIL((MAX(week_ending) - MIN(week_ending))::numeric / 7 + 1) AS total_weeks
+    SELECT MIN(week_ending) AS first_week, MAX(week_ending) AS last_week
     FROM public_marts.fct_scan_data
-),
-per_store AS (
-    SELECT
-        d.sku,
-        d.store_id,
-        (sr.total_weeks - d.weeks_with_sales)                                           AS zero_weeks,
-        d.avg_weekly_units * (sr.total_weeks - d.weeks_with_sales) * dp.wholesale_price AS implied_lost
-    FROM public_marts.fct_distribution d
-    CROSS JOIN scan_range sr
-    JOIN public_marts.dim_products dp ON dp.sku = d.sku
-    WHERE d.is_active = true
-      AND d.weeks_with_sales < sr.total_weeks
 )
 SELECT
-    ROUND(SUM(implied_lost)::numeric, 0) AS total_implied_lost,
-    SUM(zero_weeks)                      AS total_zero_weeks,
-    COUNT(DISTINCT sku)                  AS sku_count,
-    COUNT(DISTINCT store_id)             AS active_stores
-FROM per_store
+    d.sku,
+    d.store_id,
+    dp.product_name,
+    d.authorized_date,
+    d.weeks_with_sales,
+    d.avg_weekly_units,
+    dp.wholesale_price,
+    sr.first_week,
+    sr.last_week
+FROM public_marts.fct_distribution d
+CROSS JOIN scan_range sr
+JOIN public_marts.dim_products dp ON dp.sku = d.sku
+WHERE d.is_active = true
 """
 
-_SQL_BY_SKU = """
-WITH scan_range AS (
-    SELECT CEIL((MAX(week_ending) - MIN(week_ending))::numeric / 7 + 1) AS total_weeks
-    FROM public_marts.fct_scan_data
-),
-per_store AS (
-    SELECT
-        d.sku,
-        (sr.total_weeks - d.weeks_with_sales)                                           AS zero_weeks,
-        d.avg_weekly_units * (sr.total_weeks - d.weeks_with_sales) * dp.wholesale_price AS implied_lost
-    FROM public_marts.fct_distribution d
-    CROSS JOIN scan_range sr
-    JOIN public_marts.dim_products dp ON dp.sku = d.sku
-    WHERE d.is_active = true
-      AND d.weeks_with_sales < sr.total_weeks
-)
-SELECT
-    p.sku,
-    dp.product_name,
-    dp.product_line,
-    SUM(p.zero_weeks)                      AS zero_weeks,
-    ROUND(SUM(p.implied_lost)::numeric, 0) AS implied_lost
-FROM per_store p
-JOIN public_marts.dim_products dp ON dp.sku = p.sku
-GROUP BY p.sku, dp.product_name, dp.product_line
-ORDER BY implied_lost DESC
-LIMIT 8
-"""
+
+def _as_date(value) -> date:
+    return value.date() if isinstance(value, datetime) else value
+
+
+def authorized_weeks(authorized_date, first_week, last_week) -> int:
+    """
+    Number of scan weeks (first_week, first_week + 7 days, ... last_week) whose
+    week_ending falls on or after authorized_date. A store authorized before the
+    scan range gets every week; one authorized after it gets none.
+    """
+    authorized_date, first_week, last_week = (
+        _as_date(authorized_date), _as_date(first_week), _as_date(last_week)
+    )
+    total_weeks = math.ceil((last_week - first_week).days / 7 + 1)
+    if authorized_date <= first_week:
+        return total_weeks
+    weeks_before = math.ceil((authorized_date - first_week).days / 7)
+    return max(total_weeks - weeks_before, 0)
 
 
 class StockoutCostQuestion(BaseQuestion):
@@ -92,26 +88,49 @@ class StockoutCostQuestion(BaseQuestion):
         )
 
     def run(self) -> VerdictResponse:
-        summary_rows = query(_SQL_SUMMARY)
-        by_sku = query(_SQL_BY_SKU)
-        if not summary_rows or not by_sku:
-            raise NoDataError("q11: no stockout data returned")
-        summary = summary_rows[0]
+        rows = query(_SQL_AUTHORIZATIONS)
 
-        total_lost = float(summary["total_implied_lost"] or 0)
-        zero_weeks = int(summary["total_zero_weeks"] or 0)
-        active_stores = int(summary["active_stores"] or 0)
+        by_sku_totals: dict[str, dict] = {}
+        stores = set()
+        zero_weeks = 0
+        total_lost = 0.0
+        for r in rows:
+            weeks = authorized_weeks(r["authorized_date"], r["first_week"], r["last_week"])
+            zero = max(weeks - int(r["weeks_with_sales"] or 0), 0)
+            if zero == 0:
+                continue
+            # An authorization that never scanned has no selling rate: its weeks
+            # count, its dollars do not (same as the SQL SUM skipping NULLs).
+            avg_units = r["avg_weekly_units"]
+            lost = float(avg_units) * zero * float(r["wholesale_price"]) if avg_units is not None else 0.0
+
+            zero_weeks += zero
+            total_lost += lost
+            stores.add(r["store_id"])
+            sku = by_sku_totals.setdefault(
+                r["sku"], {"product_name": r["product_name"], "zero_weeks": 0, "implied_lost": 0.0}
+            )
+            sku["zero_weeks"] += zero
+            sku["implied_lost"] += lost
+
+        if not by_sku_totals:
+            raise NoDataError("q11: no stockout data returned")
+
+        by_sku = sorted(by_sku_totals.values(), key=lambda s: s["implied_lost"], reverse=True)[:8]
+        total_lost = round(total_lost)
+        active_stores = len(stores)
         cfg = _CFG
 
-        worst = by_sku[0] if by_sku else None
-        worst_lost = float(worst["implied_lost"]) if worst else 0
+        worst = by_sku[0]
+        worst_lost = round(worst["implied_lost"])
 
         if total_lost > cfg["stockout_cost_threshold"]:
             verdict = (
                 f"${total_lost:,.0f} in implied revenue was left on the shelf: "
-                f"active SKU-store authorizations with zero scan velocity across {zero_weeks:,} store-weeks. "
+                f"active SKU-store authorizations with zero scan velocity across {zero_weeks:,} store-weeks "
+                f"after authorization. "
                 f"Worst offender: {worst['product_name']} at ${worst_lost:,.0f} implied lost "
-                f"({int(worst['zero_weeks']):,} zero-velocity weeks). "
+                f"({worst['zero_weeks']:,} zero-velocity weeks). "
                 f"Every zero-scan week at an authorized store is a stockout you paid to be in."
             )
             verdict_detail = f"${total_lost:,.0f} implied stockout cost"
@@ -129,11 +148,11 @@ class StockoutCostQuestion(BaseQuestion):
             title="Implied stockout cost by SKU",
             data=[
                 {
-                    "sku": r["product_name"],
-                    "implied_lost": float(r["implied_lost"]),
-                    "zero_weeks": int(r["zero_weeks"]),
+                    "sku": s["product_name"],
+                    "implied_lost": float(round(s["implied_lost"])),
+                    "zero_weeks": s["zero_weeks"],
                 }
-                for r in by_sku
+                for s in by_sku
             ],
             x_key="sku",
             y_key="implied_lost",
@@ -154,19 +173,21 @@ class StockoutCostQuestion(BaseQuestion):
                 KeyNumber(
                     label="Zero-velocity store-weeks",
                     value=f"{zero_weeks:,}",
-                    context="active SKU × store × week with no scan",
+                    context="active SKU × store weeks with no scan, since authorization",
                 ),
                 KeyNumber(
                     label="Worst SKU",
-                    value=worst["product_name"] if worst else "n/a",
-                    context=f"${worst_lost:,.0f} implied" if worst else None,
+                    value=worst["product_name"],
+                    context=f"${worst_lost:,.0f} implied",
                 ),
             ],
             chart=chart_data,
             rule_explanation=(
-                f"Stockout = active fct_distribution record (is_active=true) with zero units_sold "
-                f"in fct_scan_data for that store-week. "
-                f"Implied cost = zero_weeks × avg_weekly_units_when_selling × wholesale_price. "
+                f"Stockout weeks = for each active fct_distribution record (is_active=true), "
+                f"the fct_scan_data weeks ending on or after its authorized_date, "
+                f"minus the weeks it had any scan (weeks_with_sales), floored at 0. "
+                f"Weeks before a store was authorized are not counted. "
+                f"Implied cost = stockout weeks × avg_weekly_units_when_selling × wholesale_price. "
                 f"Fires when total implied cost > ${cfg['stockout_cost_threshold']:,.0f}. "
                 f"Routes to The 150 Cases You Didn't Ship."
             ),

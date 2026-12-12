@@ -51,7 +51,8 @@ q10:
 q11:
   # What did the orders I couldn't fill actually cost me?
   stockout_cost_threshold: 250000        # > $250K implied stockout cost fires the verdict
-  # Stockout = active SKU-store with zero velocity in a week (in distribution but not selling)
+  # Stockout = active SKU-store with zero velocity in a week on or after its authorized_date
+  # (in distribution but not selling); weeks before authorization are not counted
 
 q12:
   # Can I trust my own forecast?
