@@ -5,7 +5,11 @@ Checks four critical field categories against dim_products:
   - GTIN-14: must be non-null and exactly 14 digits
   - UPC: must be non-null and 12 or 13 digits
   - Weights: case_weight_lbs must be non-null and > 0
-  - Dimensions: all three case dimensions must be non-null and > 0
+  - Dimensions: complete case dimensions = length, width, height AND case
+    weight all non-null and > 0. That is the canon's definition ("21 of 50 SKUs
+    lack complete case dimensions, fall to NMFC class 175"): freight class needs
+    density, and density needs all four (generation/seed_costing.py,
+    freight_class_for; the same 21 SKUs carry fct_product_costs.freight_penalty_per_unit).
 
 Rule: if critical error rate > CRITICAL_ERROR_THRESHOLD, verdict is "do not submit."
 
@@ -34,7 +38,8 @@ SELECT
     COUNT(CASE WHEN case_weight_lbs IS NULL OR case_weight_lbs <= 0 THEN 1 END)   AS weight_errors,
     COUNT(CASE WHEN case_length_in  IS NULL OR case_length_in  <= 0
                OR case_width_in    IS NULL OR case_width_in    <= 0
-               OR case_height_in   IS NULL OR case_height_in   <= 0 THEN 1 END)  AS dimension_errors,
+               OR case_height_in   IS NULL OR case_height_in   <= 0
+               OR case_weight_lbs  IS NULL OR case_weight_lbs  <= 0 THEN 1 END)  AS dimension_errors,
     COUNT(DISTINCT CASE WHEN
                (gtin14 IS NULL OR gtin14 = '' OR LENGTH(TRIM(gtin14)) != 14 OR gtin14 !~ '^[0-9]{14}$')
             OR (upc IS NULL OR upc = '' OR LENGTH(TRIM(upc)) NOT IN (12, 13) OR upc !~ '^[0-9]{12,13}$')
@@ -60,6 +65,7 @@ SELECT
     CASE WHEN case_length_in IS NULL OR case_length_in <= 0
               OR case_width_in IS NULL OR case_width_in <= 0
               OR case_height_in IS NULL OR case_height_in <= 0
+              OR case_weight_lbs IS NULL OR case_weight_lbs <= 0
          THEN 'Dimensions incomplete' END AS dimension_issue
 FROM public_marts.dim_products
 WHERE
@@ -159,7 +165,9 @@ class ProductDataPreflightQuestion(BaseQuestion):
             rule_explanation=(
                 f"Failure count = COUNT(DISTINCT sku) with any critical-field error across all "
                 f"{total} SKUs. Critical fields: GTIN-14 (14-digit numeric), UPC (12-13 digit numeric), "
-                f"case weight (> 0), case dimensions (all three > 0). "
+                f"case weight (> 0), complete case dimensions (length, width, height and case weight "
+                f"all > 0, which freight class needs; the canon's definition, SKUs without them fall to "
+                f"NMFC class 175). "
                 f"Do-not-submit threshold: > {cfg['critical_error_threshold']:.0%} SKU error rate. "
                 f"Warning: > {cfg['warning_error_threshold']:.0%}. "
                 + (f"Example affected SKUs: {', '.join(example_skus)}. " if example_skus else "")

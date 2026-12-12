@@ -46,11 +46,11 @@ def test_q01_rule_fire():
     from engine.questions.q01_biggest_customer import BiggestCustomerQuestion
 
     mock_rows = [
-        {"retailer_name": "Big Box Co", "revenue_share": 0.55, "deduction_rate": 0.22,
+        {"retailer_name": "Big Box Co", "revenue_share": 0.55, "net_deductions_share": 0.22,
          "net_margin": 0.78, "gross_revenue": 1_100_000, "total_deductions": 242_000, "net_revenue": 858_000},
-        {"retailer_name": "Mid Grocer", "revenue_share": 0.28, "deduction_rate": 0.07,
+        {"retailer_name": "Mid Grocer", "revenue_share": 0.28, "net_deductions_share": 0.07,
          "net_margin": 0.93, "gross_revenue": 560_000, "total_deductions": 39_200, "net_revenue": 520_800},
-        {"retailer_name": "Small Chain", "revenue_share": 0.17, "deduction_rate": 0.05,
+        {"retailer_name": "Small Chain", "revenue_share": 0.17, "net_deductions_share": 0.05,
          "net_margin": 0.95, "gross_revenue": 340_000, "total_deductions": 17_000, "net_revenue": 323_000},
     ]
     q = BiggestCustomerQuestion()
@@ -67,11 +67,11 @@ def test_q01_rule_healthy():
     from engine.questions.q01_biggest_customer import BiggestCustomerQuestion
 
     mock_rows = [
-        {"retailer_name": "Account A", "revenue_share": 0.30, "deduction_rate": 0.06,
+        {"retailer_name": "Account A", "revenue_share": 0.30, "net_deductions_share": 0.06,
          "net_margin": 0.94, "gross_revenue": 600_000, "total_deductions": 36_000, "net_revenue": 564_000},
-        {"retailer_name": "Account B", "revenue_share": 0.35, "deduction_rate": 0.08,
+        {"retailer_name": "Account B", "revenue_share": 0.35, "net_deductions_share": 0.08,
          "net_margin": 0.92, "gross_revenue": 700_000, "total_deductions": 56_000, "net_revenue": 644_000},
-        {"retailer_name": "Account C", "revenue_share": 0.35, "deduction_rate": 0.10,
+        {"retailer_name": "Account C", "revenue_share": 0.35, "net_deductions_share": 0.10,
          "net_margin": 0.90, "gross_revenue": 700_000, "total_deductions": 70_000, "net_revenue": 630_000},
     ]
     q = BiggestCustomerQuestion()
@@ -86,9 +86,9 @@ def test_q01_concentrated_but_acceptable():
     from engine.questions.q01_biggest_customer import BiggestCustomerQuestion
 
     mock_rows = [
-        {"retailer_name": "Dominant", "revenue_share": 0.55, "deduction_rate": 0.06,
+        {"retailer_name": "Dominant", "revenue_share": 0.55, "net_deductions_share": 0.06,
          "net_margin": 0.94, "gross_revenue": 1_100_000, "total_deductions": 66_000, "net_revenue": 1_034_000},
-        {"retailer_name": "Small", "revenue_share": 0.45, "deduction_rate": 0.08,
+        {"retailer_name": "Small", "revenue_share": 0.45, "net_deductions_share": 0.08,
          "net_margin": 0.92, "gross_revenue": 900_000, "total_deductions": 72_000, "net_revenue": 828_000},
     ]
     q = BiggestCustomerQuestion()
@@ -154,54 +154,17 @@ def test_verdict_endpoint_returns_friendly_503_on_failure(client):
     assert "couldn't compute this verdict" in resp.json()["detail"]
 
 
-def _q10_fake_query(outcomes):
-    """Summary + by-retailer rows for q10, with dispute outcome counts as given."""
-    def fake_query(sql, params=None):
-        if "total_gross" in sql:
-            return [{"total_gross": 1_000_000.0, "total_net": 900_000.0, "total_recovered": 50_000.0,
-                     "open_amount": 0.0, "disputed_amount": 300_000.0, "expired_amount": 520_000.0,
-                     "open_count": 0, "disputed_count": 100, "expired_count": 300,
-                     "avg_recovery_rate": 0.4, **outcomes}]
-        return [{"retailer_name": "National mass retailer", "gross_deductions": 1_000_000.0,
-                 "expired_amount": 520_000.0, "recovered": 50_000.0}]
-    return fake_query
-
-
-def test_q10_win_rate_counts_platform_outcome_values():
+def test_q10_has_no_count_based_win_rate():
     """
-    The platform's outcome values are won / lost / partial / pending. q10 used to
-    count 'overturned' as a win and every non-null outcome as closed, so the live
-    page showed a 0% win rate. Win rate = won / (won + lost + partial).
+    The count-based win rate (won / resolved retailer disputes, 31%) was replaced
+    on 2026-12-12 by the canon's win rate per disputed dollar (42%); see
+    tests/test_canon_definitions.py. Guard against the old definition returning.
     """
-    from engine.questions.q10_deduction_recovery import DeductionRecoveryQuestion
-
-    outcomes = {"wins": 30, "losses": 40, "partials": 30, "pending": 20, "unrecognized": 0}
-    with patch("engine.questions.q10_deduction_recovery.query", side_effect=_q10_fake_query(outcomes)):
-        result = DeductionRecoveryQuestion().run()
-
-    rate = next(k for k in result.key_numbers if k.label == "Dispute win rate")
-    assert rate.value == "30%"
-    assert "30 won of 100 resolved" in rate.context
-    assert "20 pending" in rate.context
-    assert "win rate is 30%" in result.verdict
-
-
-def test_q10_sql_matches_platform_outcome_values():
-    """Guards the SQL itself: the mocked test above can't see a wrong literal."""
     from engine.questions import q10_deduction_recovery as q10
 
-    for value in ("'won'", "'lost'", "'partial'", "'pending'"):
-        assert value in q10._SQL
-    assert "'overturned'" not in q10._SQL and "'sustained'" not in q10._SQL
-
-
-def test_q10_unrecognized_outcome_fails_loudly():
-    from engine.questions.q10_deduction_recovery import DeductionRecoveryQuestion
-
-    outcomes = {"wins": 30, "losses": 40, "partials": 30, "pending": 20, "unrecognized": 5}
-    with patch("engine.questions.q10_deduction_recovery.query", side_effect=_q10_fake_query(outcomes)):
-        with pytest.raises(RuntimeError):
-            DeductionRecoveryQuestion().run()
+    for sql in (q10._SQL, q10._SQL_WIN_RATE):
+        assert "dispute_outcome = 'won'" not in sql
+        assert "'overturned'" not in sql and "'sustained'" not in sql
 
 
 def test_q09_total_contribution_is_labelled_with_share_and_window():

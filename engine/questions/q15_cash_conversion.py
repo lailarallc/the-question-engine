@@ -67,7 +67,9 @@ WITH payment_agg AS (
     SELECT
         p.retailer_id,
         COUNT(p.remittance_id)                                                        AS payment_count,
-        ROUND(AVG(p.total_deductions / NULLIF(p.gross_amount, 0))::numeric * 100, 1) AS deduction_pct,
+        -- Dollar-weighted, the canon's "By partner" All-in %: total deductions /
+        -- gross remittances, every remittance (rounded once, here).
+        ROUND(SUM(p.total_deductions) / NULLIF(SUM(p.gross_amount), 0) * 100, 1)     AS deduction_pct,
         SUM(p.gross_amount)                                                           AS total_gross,
         SUM(p.total_deductions)                                                       AS total_deductions
     FROM public_marts.fct_retailer_payments p
@@ -218,7 +220,9 @@ class CashConversionQuestion(BaseQuestion):
             ],
             chart=chart_data,
             rule_explanation=(
-                f"Deduction drag = avg(total_deductions / gross_amount) from fct_retailer_payments. "
+                f"Deduction drag = avg(total_deductions / gross_amount) per remittance from fct_retailer_payments. "
+                f"Per-retailer rate (worst account, chart) = that retailer's total deductions ÷ its gross "
+                f"remittances, dollar-weighted, all remittances (the canon's by-partner All-in %). "
                 f"DSO = order-value-weighted days from PO date to remittance, each order matched to "
                 f"remittances received 25-55 days after the start of its PO month (canonical method). "
                 f"Working capital = {annual_year} gross remittances ÷ 365 × DSO. "

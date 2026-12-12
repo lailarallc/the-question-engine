@@ -2,8 +2,10 @@
 Q01: Should I fire my biggest customer?
 
 Rule: if largest retailer by revenue holds > CONCENTRATION_THRESHOLD of total revenue
-AND their deduction burden > DEDUCTION_BURDEN_THRESHOLD (i.e., they claw back an
-abnormally high fraction of invoiced revenue), verdict is "renegotiate before walking."
+AND their net deductions as a share of order value > DEDUCTION_BURDEN_THRESHOLD,
+verdict is "renegotiate before walking." This is not the "deduction rate": that name
+belongs to q15's figure (canon payments.retailer_mean_deduction_rate, every deduction
+including trade allowance / remittance gross).
 
 Thresholds calibrated from Retailer Scorecard piece.
 "Margin" here is revenue retained after net deductions — the cleanest proxy available
@@ -50,7 +52,7 @@ SELECT
     c.retailer_name,
     c.gross_revenue,
     ROUND((c.gross_revenue / t.total)::numeric, 4)                        AS revenue_share,
-    ROUND((c.total_deductions / NULLIF(c.gross_revenue, 0))::numeric, 4)  AS deduction_rate,
+    ROUND((c.total_deductions / NULLIF(c.gross_revenue, 0))::numeric, 4)  AS net_deductions_share,
     ROUND((c.net_revenue / NULLIF(c.gross_revenue, 0))::numeric, 4)       AS net_margin,
     c.total_deductions,
     c.net_revenue
@@ -77,8 +79,8 @@ class BiggestCustomerQuestion(BaseQuestion):
 
         top = rows[0]
         concentration = float(top["revenue_share"])
-        deduction_rate = float(top["deduction_rate"])
-        avg_deduction_rate = sum(float(r["deduction_rate"]) for r in rows) / len(rows)
+        deduction_rate = float(top["net_deductions_share"])
+        avg_deduction_rate = sum(float(r["net_deductions_share"]) for r in rows) / len(rows)
 
         cfg = _CFG
         concentrated = concentration > cfg["revenue_concentration_threshold"]
@@ -87,7 +89,7 @@ class BiggestCustomerQuestion(BaseQuestion):
         if concentrated and high_burden:
             verdict = (
                 f"{top['retailer_name']} is {concentration:.0%} of your revenue "
-                f"but claws back {deduction_rate:.0%} of every invoice through deductions, "
+                f"but net deductions take {deduction_rate:.0%} of its order value, "
                 f"nearly {deduction_rate / avg_deduction_rate:.1f}× the portfolio average. "
                 f"Renegotiate terms before walking; three of the five cost-to-serve levers are fixable."
             )
@@ -95,14 +97,14 @@ class BiggestCustomerQuestion(BaseQuestion):
         elif concentrated:
             verdict = (
                 f"{top['retailer_name']} is {concentration:.0%} of your revenue "
-                f"with a manageable {deduction_rate:.0%} deduction rate. "
+                f"with net deductions a manageable {deduction_rate:.0%} of its order value. "
                 f"Concentration is the risk: build a second account to at least "
                 f"{cfg['target_second_account_share']:.0%} before the next negotiation."
             )
             verdict_detail = "concentrated but acceptable deductions"
         elif high_burden:
             verdict = (
-                f"{top['retailer_name']} has a high deduction rate ({deduction_rate:.0%}) "
+                f"{top['retailer_name']} has high net deductions ({deduction_rate:.0%} of its order value) "
                 f"but is only {concentration:.0%} of revenue, manageable risk. "
                 f"Still worth a deduction audit before the next contract renewal."
             )
@@ -110,7 +112,7 @@ class BiggestCustomerQuestion(BaseQuestion):
         else:
             verdict = (
                 f"Your largest account is {concentration:.0%} of revenue "
-                f"with a {deduction_rate:.0%} deduction rate, both within normal range. "
+                f"with net deductions at {deduction_rate:.0%} of its order value, both within normal range. "
                 f"Nothing to act on today."
             )
             verdict_detail = "healthy"
@@ -122,7 +124,7 @@ class BiggestCustomerQuestion(BaseQuestion):
                 {
                     "retailer": r["retailer_name"],
                     "revenue_share": float(r["revenue_share"]),
-                    "deduction_rate": float(r["deduction_rate"]),
+                    "net_deductions_share_of_order_value": float(r["net_deductions_share"]),
                 }
                 for r in rows[:8]
             ],
@@ -142,20 +144,21 @@ class BiggestCustomerQuestion(BaseQuestion):
                     value=f"{concentration:.0%}",
                 ),
                 KeyNumber(
-                    label="Biggest account deduction rate",
+                    label="Biggest account net deductions as a share of order value",
                     value=f"{deduction_rate:.0%}",
-                    context="% of invoiced revenue clawed back",
+                    context="net deductions ÷ gross order value",
                 ),
                 KeyNumber(
-                    label="Portfolio avg deduction rate",
+                    label="Portfolio avg net deductions as a share of order value",
                     value=f"{avg_deduction_rate:.0%}",
                 ),
             ],
             chart=chart_data,
             rule_explanation=(
                 f"Fires when revenue concentration > {cfg['revenue_concentration_threshold']:.0%} "
-                f"AND deduction rate > {cfg['deduction_burden_threshold']:.0%}. "
-                f"Deduction rate = net deductions ÷ gross revenue per retailer. "
+                f"AND net deductions as a share of order value > {cfg['deduction_burden_threshold']:.0%}. "
+                f"Net deductions as a share of order value = net deductions ÷ gross order value per retailer. "
+                f"Not the deduction rate in q15 (every deduction, trade allowance included, ÷ remittance gross). "
                 f"Thresholds from Retailer Scorecard cost-to-serve model."
             ),
             go_deeper_link=self.meta().go_deeper_link,

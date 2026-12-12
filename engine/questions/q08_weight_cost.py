@@ -41,6 +41,7 @@ WHERE LOWER(deduction_type) LIKE '%compliance%'
    OR LOWER(deduction_type) LIKE '%weight%'
    OR LOWER(deduction_type) LIKE '%dimension%'
    OR LOWER(deduction_type) LIKE '%label%'
+   OR LOWER(deduction_type) LIKE '%pallet%'
 GROUP BY LOWER(deduction_type)
 ORDER BY total_amount DESC
 """
@@ -90,7 +91,7 @@ class WeightCostQuestion(BaseQuestion):
 
         if total_compliance > 0:
             verdict = (
-                f"Realized compliance deductions tied to weight/dimension/label issues: "
+                f"Realized compliance deductions tied to weight/dimension/label/pallet issues: "
                 f"${total_compliance:,.0f}, averaging ${avg_per_incident:,.0f} per incident. "
                 f"{weight_errors} of {total_skus} SKUs ({error_rate:.0%}) have missing or zero "
                 f"case weight data, creating ongoing exposure. "
@@ -143,7 +144,7 @@ class WeightCostQuestion(BaseQuestion):
             chart=chart_data,
             rule_explanation=(
                 "Compliance deductions = deduction_type containing 'compliance', 'weight', "
-                "'dimension', or 'label'. Avg per-incident cost = total compliance dollars ÷ "
+                "'dimension', 'label' or 'pallet' (label and pallet fines). Avg per-incident cost = total compliance dollars ÷ "
                 "incident count. Projected exposure = error rate × annualized shipments "
                 "(weekly shipment rate over the data window × 52) × avg per-incident cost. "
                 "Thresholds from Dimension & Weight Integrity piece."

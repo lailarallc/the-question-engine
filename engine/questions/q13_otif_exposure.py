@@ -124,7 +124,9 @@ class OtifExposureQuestion(BaseQuestion):
         window_year = int(summary["window_year"])
         total_shipments = int(summary["total_shipments"] or 0)
         late_asn = int(summary["late_asn_count"] or 0)
-        asn_late_rate = float(summary["asn_late_rate"] or 0)
+        # Full precision from the counts, rounded once at display (the SQL's
+        # 4-dp ROUND then :.1% printed 1,344 / 15,530 = 8.654% as 8.6%).
+        asn_late_rate = late_asn / total_shipments if total_shipments else 0.0
         walmart_late_asn = int(summary["walmart_late_asn"] or 0)
         cfg = _CFG
         fee = cfg["penalty_per_asn_late"]
@@ -178,7 +180,8 @@ class OtifExposureQuestion(BaseQuestion):
                 f"The national mass retailer charges ${fee:,} per late-ASN PO: "
                 f"{walmart_late_asn:,} of its late ASNs = ${exposure:,.0f} in {window_year}. "
                 f"Other retailers' ASN fees are unknown and not counted. "
-                f"Worst account: {worst_retailer['retailer_name']} at {float(worst_retailer['asn_late_rate']):.1%} late ASN rate. "
+                f"Worst account: {worst_retailer['retailer_name']} at "
+                f"{int(worst_retailer['late_asn']) / int(worst_retailer['total_shipments']):.1%} late ASN rate. "
                 f"{delivery_note}"
             )
             verdict_detail = f"{asn_late_rate:.1%} ASN late, ${exposure:,.0f} national mass retailer ASN fees ({window_year})"

@@ -3,7 +3,10 @@ Q10: Am I leaving deduction money on the table?
 
 Rule: if expired deductions (dispute window closed, never disputed) exceed
 DISPUTABLE_THRESHOLD of total gross deductions, money is being left on the table.
-Secondary signal: if dispute win rate < WIN_RATE_FLOOR, the dispute process is broken.
+Secondary signal: if the win rate < WIN_RATE_FLOOR, the dispute process is broken.
+Win rate is the canon's definition (deductions_recovery.cross_channel_recovered_per_disputed_pct,
+"~42% win rate per disputed dollar"): dollars recovered by every dispute, retailer and
+distributor, over the deduction dollars a dispute names. All time.
 
 Thresholds calibrated from Retailer Deduction Recovery piece.
 """
@@ -33,18 +36,28 @@ SELECT
     COUNT(CASE WHEN deduction_status = 'disputed' THEN 1 END)                      AS disputed_count,
     COUNT(CASE WHEN deduction_status = 'expired'  THEN 1 END)                      AS expired_count,
 
-    -- Outcome values in the platform (stg_retailer_disputes accepted_values):
-    -- won, lost, partial, pending. Resolved = won + lost + partial.
-    COUNT(CASE WHEN dispute_outcome = 'won'     THEN 1 END)                        AS wins,
-    COUNT(CASE WHEN dispute_outcome = 'lost'    THEN 1 END)                        AS losses,
-    COUNT(CASE WHEN dispute_outcome = 'partial' THEN 1 END)                        AS partials,
-    COUNT(CASE WHEN dispute_outcome = 'pending' THEN 1 END)                        AS pending,
-    COUNT(CASE WHEN dispute_outcome IS NOT NULL
-               AND dispute_outcome NOT IN ('won', 'lost', 'partial', 'pending')
-          THEN 1 END)                                                              AS unrecognized,
-
     ROUND(AVG(typical_recovery_rate)::numeric, 4)                                  AS avg_recovery_rate
 FROM public_marts.fct_retailer_deductions
+"""
+
+# Win rate per disputed dollar, as canonical_gather.sql computes
+# deductions_recovery.cross_channel_recovered_per_disputed_pct: recovered by every
+# dispute / (all deduction dollars - dollars no dispute names), retailer + distributor.
+_SQL_WIN_RATE = """
+WITH d AS (
+    SELECT SUM(deduction_amount) AS amt FROM public_intermediate.int_all_deductions
+),
+u AS (
+    SELECT SUM(d.deduction_amount) AS amt
+    FROM public_intermediate.int_all_deductions d
+    LEFT JOIN public_intermediate.int_all_disputes disp ON disp.deduction_id = d.deduction_id
+    WHERE disp.dispute_id IS NULL
+),
+s AS (
+    SELECT COUNT(*) AS n, SUM(recovered_amount) AS rec FROM public_intermediate.int_all_disputes
+)
+SELECT s.n AS disputes_filed, s.rec AS recovered, d.amt - u.amt AS disputed_amount
+FROM s, d, u
 """
 
 _SQL_BY_RETAILER = """
@@ -74,38 +87,35 @@ class DeductionRecoveryQuestion(BaseQuestion):
 
     def run(self) -> VerdictResponse:
         summary = query(_SQL)[0]
+        win_row = query(_SQL_WIN_RATE)[0]
         by_retailer = query(_SQL_BY_RETAILER)
 
         total_gross = float(summary["total_gross"] or 0)
         expired_amount = float(summary["expired_amount"] or 0)
         total_recovered = float(summary["total_recovered"] or 0)
-        wins = int(summary["wins"] or 0)
-        losses = int(summary["losses"] or 0)
-        partials = int(summary["partials"] or 0)
-        pending = int(summary["pending"] or 0)
-        unrecognized = int(summary["unrecognized"] or 0)
-        if unrecognized:
-            # A new outcome value would silently drop out of the win rate (the
-            # 0% bug of 2026-12-06 came from matching values that don't exist).
-            raise RuntimeError(f"q10: {unrecognized} disputes have an unrecognized outcome value")
-        resolved = wins + losses + partials
+        disputes_filed = int(win_row["disputes_filed"] or 0)
+        disputed_recovered = float(win_row["recovered"] or 0)
+        disputed_amount = float(win_row["disputed_amount"] or 0)
         open_amount = float(summary["open_amount"] or 0)
 
         expired_rate = expired_amount / total_gross if total_gross > 0 else 0
-        win_rate = wins / resolved if resolved > 0 else 0
+        win_rate = disputed_recovered / disputed_amount if disputed_amount > 0 else 0
         avg_recovery_rate = float(summary["avg_recovery_rate"] or 0)
         potential_recovery = open_amount * avg_recovery_rate
         cfg = _CFG
 
         left_on_table = expired_rate > cfg["disputable_threshold"]
-        broken_process = win_rate < cfg["win_rate_floor"] and resolved > 0
-        win_count = f"{wins:,} of {resolved:,} resolved retailer disputes won outright"
+        broken_process = win_rate < cfg["win_rate_floor"] and disputed_amount > 0
+        win_count = (
+            f"${disputed_recovered:,.0f} recovered of ${disputed_amount:,.0f} disputed, "
+            f"retailer and distributor disputes"
+        )
 
         if left_on_table and broken_process:
             verdict = (
                 f"${expired_amount:,.0f} in deductions ({expired_rate:.0%} of total) "
                 f"expired without a dispute filed; their dispute deadlines have passed. "
-                f"Your dispute win rate is {win_rate:.0%} ({win_count}), "
+                f"Your win rate per disputed dollar is {win_rate:.0%} ({win_count}), "
                 f"below the {cfg['win_rate_floor']:.0%} floor. "
                 f"Two problems: money already lost, and the recovery process is broken."
             )
@@ -114,7 +124,7 @@ class DeductionRecoveryQuestion(BaseQuestion):
             verdict = (
                 f"${expired_amount:,.0f} in deductions ({expired_rate:.0%} of total) "
                 f"expired without a dispute filed; their dispute deadlines have passed. "
-                f"Your dispute win rate ({win_rate:.0%}, {win_count}) is healthy, "
+                f"Your win rate per disputed dollar ({win_rate:.0%}, {win_count}) is healthy, "
                 f"but the filing velocity needs to increase. "
                 f"${potential_recovery:,.0f} in open deductions is still actionable."
             )
@@ -130,7 +140,7 @@ class DeductionRecoveryQuestion(BaseQuestion):
             verdict_detail = "dispute process needs work"
         else:
             verdict = (
-                f"Deduction recovery is in good shape: {win_rate:.0%} win rate ({win_count}), "
+                f"Deduction recovery is in good shape: {win_rate:.0%} win rate per disputed dollar ({win_count}), "
                 f"{expired_rate:.0%} expired (below {cfg['disputable_threshold']:.0%} threshold). "
                 f"${total_recovered:,.0f} recovered to date. "
                 f"${potential_recovery:,.0f} in open deductions is still working through the pipeline."
@@ -166,12 +176,11 @@ class DeductionRecoveryQuestion(BaseQuestion):
                     context=f"{expired_rate:.0%} of gross deductions",
                 ),
                 KeyNumber(
-                    label="Dispute win rate",
+                    label="Win rate per disputed dollar",
                     value=f"{win_rate:.0%}",
                     context=(
-                        f"{wins:,} won of {resolved:,} resolved; "
-                        f"{partials:,} partial, {pending:,} pending. "
-                        f"Retailer disputes only; distributor disputes are not in this count"
+                        f"${disputed_recovered:,.0f} recovered of ${disputed_amount:,.0f} disputed; "
+                        f"{disputes_filed:,} retailer and distributor disputes, all time"
                     ),
                 ),
                 KeyNumber(
@@ -184,9 +193,10 @@ class DeductionRecoveryQuestion(BaseQuestion):
             rule_explanation=(
                 f"Expired = deduction_status = 'expired' (dispute window closed, never filed). "
                 f"Fires when expired share > {cfg['disputable_threshold']:.0%} of gross deductions. "
-                f"Secondary: dispute win rate < {cfg['win_rate_floor']:.0%}. "
-                f"Win rate = disputes won outright ÷ resolved disputes (won + lost + partial); "
-                f"partial recoveries count as resolved, not won, and pending disputes are excluded. "
+                f"Secondary: win rate per disputed dollar < {cfg['win_rate_floor']:.0%}. "
+                f"Win rate = dollars recovered by every dispute ÷ deduction dollars a dispute names, "
+                f"retailer and distributor disputes, all time (the canon's definition). "
+                f"Expired and still-recoverable figures are retailer deductions only. "
                 f"Thresholds from Retailer Deduction Recovery."
             ),
             go_deeper_link=self.meta().go_deeper_link,
