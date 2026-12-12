@@ -38,6 +38,24 @@
 
 PDFs re-rendered: q01, q03, q04, q07, q08, q10, q13, q15.
 
+## 2026-12-11 — Verdicts are cached for an hour, one computation per question (Claude, for owner review)
+
+**Decision:** `POST /api/verdict/{id}` keeps each successful verdict in process memory for `VERDICT_TTL_SECONDS` (3600). A per-question lock makes simultaneous requests wait for one computation. A waiter gives up after `LOCK_WAIT_SECONDS` (90, above q12's ~40s) with the friendly 503. A failure is answered from memory for `FAILURE_TTL_SECONDS` (30) so a queue behind it does not re-run the failing query one by one.
+
+**Why:** The endpoints are public and unauthenticated and every request ran live warehouse SQL (2026-09-23 audit). The marts change only when the platform regenerates, so an hour of staleness changes no figure. Rate limiting would need a new dependency; this needs none. Reversible: set the TTL to 0.
+
+**Not covered:** the cache is per process (a second Fly machine computes its own copy); a platform regen shows up within an hour or on restart; no statement timeout on the query itself (deferred, see PLAN arc 2026-12-11).
+
+---
+
+## 2026-12-11 — Batch /improve safe defaults (Claude, for owner review)
+
+- **CLAUDE.md created** from the repo's own HANDOFF/DECISIONS rules (batch brief, Step 1: a missing workflow file is created from the repo's pattern).
+- **Tests run in CI, the deploy is not gated on them.** `tests.yml` is a separate workflow; `fly-deploy.yml` is unchanged because it is the production path. Gating it is the owner's call.
+- **No published figure moved.** q11 (pre-authorization weeks counted as stockouts) and q04 ("distressed" label without a scenario filter) are left as they are and listed under Needs you.
+- **Superuser DB login left alone.** Changing a login's privileges is owner-class.
+- **Gitleaks placeholder hits left alone.** Both hits (`.env.example:2`, `db/connection.py:21`) are documentation placeholders, not credentials; `.gitleaks.toml` was not edited.
+
 ---
 
 ## 2026-11-17 — q07 relabelled: no real retailer name in any question title, label or verdict

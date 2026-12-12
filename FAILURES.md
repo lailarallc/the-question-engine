@@ -2,6 +2,30 @@
 
 ---
 
+## 2026-12-11 — First verdict cache waited on its lock with no limit
+
+**What was tried:** A per-question `with lock:` around `q.run()`, with only successes cached.
+
+**Why it failed:** Code review found two failure modes the happy-path tests could not show: a hung query held the lock forever, so every later request for that question pinned a request thread (Fly allows 25 connections); and during an outage each queued request re-ran the failing query in turn, so the k-th waited k times as long.
+
+**Fix:** `lock.acquire(timeout=LOCK_WAIT_SECONDS)` with a 503 on timeout, and a 30-second failure memory. Tests cover a failing burst and a hung computation.
+
+**Lesson:** A lock in a request path needs a timeout and a test for the failure case, not only the concurrent-success case.
+
+---
+
+## 2026-12-11 — `git checkout <file>` wiped an uncommitted test fixture
+
+**What was tried:** To prove the new cache tests fail without the change, the change was saved as a patch, `git checkout` reverted `api/routers/verdict.py` and `tests/conftest.py`, then the patch was re-applied.
+
+**Why it failed:** The patch covered only `verdict.py`. `git checkout tests/conftest.py` discarded its uncommitted edit, which then had to be rewritten.
+
+**Fix:** Rewrote the fixture; nothing lost beyond that.
+
+**Lesson:** Commit (or include in the patch) every file before reverting any of them for a red/green check.
+
+---
+
 ## 2026-06-11 — materialize_q12.py by-SKU query timed out due to extra fct_distribution join
 
 **What was tried:** `_SQL_BY_SKU` in materialize_q12.py used the same `errors` CTE as the summary (1.38M rows from fct_scan_data × fct_distribution), then added `JOIN public_marts.fct_distribution d ON d.sku = e.sku AND d.is_active = true` in the outer SELECT to get `avg_forecast_units`. Statement timed out at 10 minutes.

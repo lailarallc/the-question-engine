@@ -1,6 +1,39 @@
 # HANDOFF — The Question Engine
 
-_Last updated: 2026-09-24_
+_Last updated: 2026-12-11_
+**Session:** /improve batch pass (overdue since 2026-10-21)
+**Branch:** `claude/improve-2026-12-11` (local only, not pushed or merged)
+**Worktree:** `C:\Users\mssha\projects\published\the-question-engine-improve-2026-12-11`
+**Phase:** Phase 5 maintenance — live at ask.lailarallc.com
+
+---
+
+## 2026-12-11 — /improve pass
+
+**Done (local commits on the branch above):**
+- `POST /api/verdict/{id}` caches each verdict for an hour, one computation per question at a time, 90s bounded wait, 30s failure memory (DECISIONS 2026-12-11). 8 new tests.
+- `.github/workflows/tests.yml` runs `pytest tests/ -v` on push and PR (read-only token). CI ran no tests before.
+- Project `CLAUDE.md`; `preflight` added to `.PHONY`.
+- ce-code-review (report-only): 1 P1, 2 P2, 6 P3; fixed P1, both P2s and 2 P3s.
+- Tests: baseline 37 passed; final 45 passed (DB env cleared, no port open). Drift gate clean.
+- Gitleaks: 2 hits in history and tree, both placeholder URLs (`.env.example:2`, `db/connection.py:21`), no real secret.
+
+**Next:** owner reviews and merges the branch (merging deploys to Fly). Then Needs you below.
+
+**Needs you:**
+1. Gate `fly-deploy.yml` on the tests (production deploy path).
+2. q11 counts weeks before a store was authorized as stockouts, and its rule note describes a per-week check the code does not do. Fixing it moves the published q11 figure.
+3. q04 is labelled "distressed" but has no scenario filter (its total is the baseline backlog). Relabel or filter: changes the story or the figure.
+4. The live app connects as the Postgres superuser (2026-09-23 audit; DECISIONS 2026-11-30 plans a reader login at U12). Login change is yours.
+
+**Deferred (not owner-class):** Postgres `statement_timeout`/`connect_timeout` in `db/connection.py` (needs a live check against q12); gitleaks allowlist for the two placeholders; review P3s listed in PLAN arc 2026-12-11.
+
+**Others' work found and left alone:** worktrees `the-question-engine-q07` (relabel-q07-role-label), `-r5-dash` (detached), `-rerender` (rerender-withheld-pdfs); local branches canon-sync-2026-12-02, client-mode-2026-08, u19-bootstrap. No `-r5-canon` worktree exists. The shared checkout is on `main` at 5c9bdc4, 8 commits behind origin/main.
+
+---
+
+## Earlier state (2026-09-24)
+
 **Session:** Session 8 — q13/q04/q15 wrong-number fixes + q13 Walmart OTIF targets (all pushed + live)
 **Phase:** Phase 5 maintenance — live at ask.lailarallc.com
 
