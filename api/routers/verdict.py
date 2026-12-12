@@ -18,7 +18,10 @@ router = APIRouter()
 
 
 def _with_pdf_flag(meta: QuestionMeta) -> QuestionMeta:
-    return meta.model_copy(update={"pdf_available": meta.id not in PDFS_WITHHELD})
+    # Stubs have no one-pager (/api/pdf answers 503) and withheld PDFs 404, so
+    # neither gets a link.
+    available = not meta.is_stub and meta.id not in PDFS_WITHHELD
+    return meta.model_copy(update={"pdf_available": available})
 
 
 @router.get("/questions", response_model=list[QuestionMeta])

@@ -49,8 +49,32 @@ def test_withheld_pdfs_are_not_served_or_linked():
         assert client.get(f"/api/questions/{qid}").json()["pdf_available"] is False
         assert (PDF_DIR / f"{qid}.pdf").exists(), f"{qid}.pdf was deleted"
     for qid, q in listed.items():
-        if qid not in PDFS_WITHHELD:
+        if qid not in PDFS_WITHHELD and not q["is_stub"]:
             assert q["pdf_available"] is True, qid
+
+
+def test_stub_pdfs_are_not_linked():
+    """
+    Stub questions have no one-pager (/api/pdf answers 503), so /api/questions
+    marks them pdf_available=false and the UI shows no PDF link. Driven by
+    is_stub, so a question gains its link once it is implemented.
+    """
+    listed = client.get("/api/questions").json()
+    stubs = [q["id"] for q in listed if q["is_stub"]]
+    assert stubs, "expected at least one stub question"
+    for qid in stubs:
+        assert client.get(f"/api/pdf/{qid}").status_code == 503, qid
+        assert next(q for q in listed if q["id"] == qid)["pdf_available"] is False, qid
+        assert client.get(f"/api/questions/{qid}").json()["pdf_available"] is False, qid
+
+
+def test_every_advertised_pdf_is_served():
+    """No link to a non-200: every question flagged pdf_available serves a PDF."""
+    for q in client.get("/api/questions").json():
+        if q["pdf_available"]:
+            resp = client.get(f"/api/pdf/{q['id']}")
+            assert resp.status_code == 200, q["id"]
+            assert resp.content[:5] == b"%PDF-", q["id"]
 
 
 def test_withheld_list_is_read_from_config():
