@@ -2,6 +2,36 @@
 
 ---
 
+## 2026-12-12 - Canon is the source of truth: seven mismatches fixed to the canon's definitions
+
+**Ruling (Shawn, verbatim):** "Question Engine: canon is the source of truth. One PR fixing all seven mismatches to the canon's definitions (dollar-weighted win rate and retailer rates, all operational waste types, 2 of 50 kill candidates, 21 of 50 dimension errors), the q13 rounding (8.7%), the q08 pallet-fine filter, and one named 'deduction rate' with the other figure relabelled. Re-render affected PDFs. Log the verdict flips in DECISIONS. Merge when golden and drift pass. Second PR: the 39 keyless figures get canon keys or a visible 'derived from the database, not canon' label."
+
+**Decision:** each figure is computed against the database by the canon's own definition (canonical_values.json keys, CINDERHAVEN_CANONICAL.md, canonical_gather.sql, and sku-rationalization-framework scoring v2 for q03). No canon number is typed in; only q03's cut points (bottom-quartile and median floors) live in config/thresholds.yaml, and a test pins the two that are canon keys.
+
+**Verdict flips:**
+
+| Q | Old verdict | New verdict | Old figures | New figures (canon) |
+|---|---|---|---|---|
+| q03 | "no kills" | "2 kill candidates" | 0 kill, 15 on watch (velocity < 5.0 units/wk/store AND gross margin < 15%) | 2 of 50 kill, 22 of 50 review (sku_scoring.quadrant_kill_count 2, quadrant_review_count 22) |
+| q04 | "within range" | "leakage problem" | 14% unplanned (only `damaged` matched the type list), total $1,118,682 all-time | 87% operational waste ($971,431 of $1,116,468, every type except promo billback, 2023-2025; deductions.operational_waste_ex_billback.trailing_36m 971,430.88, retailer_total.trailing_36m 1,116,467.53) |
+| q10 | "money left + broken process" | unchanged: "money left + broken process" | win rate 31% (1,386 won of 4,407 resolved retailer disputes, count-based) | 42% per disputed dollar ($196,695 recovered of $469,194 disputed, retailer + distributor; deductions_recovery.cross_channel_recovered_per_disputed_pct 41.92). 42% is still under the 50% floor, so the verdict does not flip. |
+
+**Every other figure that changed:**
+
+- q07 worst field: Dimensions 19 -> 21 errors (complete case dimensions now = length, width, height and case weight, what freight class needs; canon "21 of 50 SKUs lack complete case dimensions"). SKUs with errors stays 21 of 50, 42.0%.
+- q08 realized compliance deductions $142,091 -> $287,447 (pallet fines now counted, 1,510 -> 3,068 incidents); average per incident $94 -> $94 ($94.10 -> $93.69); projected annual exposure $86,342 -> $85,967. Verdict detail follows.
+- q13 late ASN rate 8.6% -> 8.7% (1,344 / 15,530 = 8.654%, rounded once). Verdict detail follows.
+- q15 per-retailer deduction rates now dollar-weighted (canon by-partner All-in %): worst account 16.0% -> 15.7%; chart 16.0 / 13.6 / 13.4 / 12.1 / 11.1 / 10.1 -> 15.7 / 13.4 / 13.3 / 12.1 / 11.0 / 10.0. Headline "Avg deduction rate" 12.7% unchanged (canon payments.retailer_mean_deduction_rate 0.1274): it keeps the name "deduction rate".
+- q15 chart total deductions unchanged. The regional natural grocer reads $995,924.02; the canon md's partner table says $995,924.03. The md documents a one-cent reseed shift in fct_retailer_payments deductions; the residual is that cent, not a definition gap.
+- q01 relabelled, values unchanged: "deduction rate" -> "net deductions as a share of order value" (verdict, both key numbers, chart field `net_deductions_share_of_order_value`, method note). 2% and 2%.
+- q03 key numbers: "On watch 15" -> "Review 22 of 50"; "Velocity floor 5.0 units/wk/store" -> "4.36 units/store/wk" (canon sku_scoring.velocity_uspw_p25); chart now lists kill and review SKUs against that floor.
+- q04 total deductions $1,118,682 (all time) -> $1,116,468 (2023-2025, canon retailer_total.trailing_36m); chart by type now 2023-2025 (promo billback $145,082.20 -> $145,036.65, canon promo_billback.trailing_36m).
+- q10 key number context: the partial / pending counts (1,516 / 840) are gone; it now shows dollars recovered and disputed and 6,011 disputes filed (canon disputes.cross_channel_filed).
+
+PDFs re-rendered: q01, q03, q04, q07, q08, q10, q13, q15.
+
+---
+
 ## 2026-11-17 — q07 relabelled: no real retailer name in any question title, label or verdict
 
 **Decision:** q07's title is now "Is my product data going to break at a national mass retailer?", its short label is "Product data retailer-ready?", and its verdict says "…will fail a national mass retailer's GDSN submission." This supersedes the line "q07 keeps its question title" in the 2026-11-16 entry.

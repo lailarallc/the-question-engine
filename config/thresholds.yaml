@@ -5,7 +5,7 @@
 q01:
   # Should I fire my biggest customer?
   revenue_concentration_threshold: 0.40   # > 40% of revenue = concentrated
-  deduction_burden_threshold: 0.15        # > 15% of invoiced revenue clawed back through deductions = high burden
+  deduction_burden_threshold: 0.15        # > 15% net deductions as a share of order value = high burden (not q15's deduction rate)
   target_second_account_share: 0.20       # ideal second account share (messaging only)
 
 q02:
@@ -14,15 +14,22 @@ q02:
   working_capital_buffer_months: 3        # minimum cash cushion required beyond payback period
 
 q03:
-  # Which SKUs should die?
-  margin_floor: 0.15                      # < 15% gross margin = kill candidate
-  velocity_floor_units_per_week: 5.0      # < 5 units/week/store = velocity failure
-  # Both conditions required — slow + great margin = watch, not kill
+  # Which SKUs should die? The canon's definition (owner-signed 2026-12-02):
+  # sku-rationalization-framework scoring v2, src/scoring/constants.py and
+  # quadrants.py. A measure is a red flag when it scores 2 or less, i.e. it sits
+  # in the portfolio's bottom quartile. Kill = 2+ red flags, unless velocity is
+  # at or above the median (the fast-seller guard), which makes it review.
+  # Review = exactly 1 red flag. Kill means examine first.
+  velocity_p25: 4.3606                    # units/store/week; canon sku_scoring.velocity_uspw_p25
+  velocity_p50: 8.3338                    # fast-seller guard: at or above = never kill
+  margin_p25: 0.4843                      # loaded margin; canon sku_scoring.loaded_margin_pct_p25 (48.43)
+  cannibalization_high: 0.0745            # risk above this scores 2 or less (p75 of measured SKUs)
+  min_solo_stores: 30                     # cannibalization counts only with 30+ solo stores
 
 q04:
   # Where is my trade spend going? (distressed scenario)
-  unplanned_deduction_threshold: 0.25     # > 25% of gross deductions are unplanned = leakage problem
-  # Unplanned = compliance + shortage + damage + post-audit types
+  unplanned_deduction_threshold: 0.25     # > 25% of gross deductions are operational waste = leakage problem
+  # Operational waste = every deduction type except promo_billback (canon, trailing 36 months)
 
 q07:
   # Is my product data going to break at a national mass retailer?
@@ -37,8 +44,9 @@ q08:
 q10:
   # Am I leaving deduction money on the table?
   disputable_threshold: 0.20             # > 20% of gross deductions expired without dispute = leaving money
-  win_rate_floor: 0.50                   # < 50% dispute win rate = broken recovery process
-  # Win = dispute_outcome = 'won'; rate = won ÷ (won + lost + partial); pending excluded
+  win_rate_floor: 0.50                   # < 50% win rate per disputed dollar = broken recovery process
+  # Win rate = recovered ÷ disputed dollars, retailer + distributor, all time
+  # (canon deductions_recovery.cross_channel_recovered_per_disputed_pct)
 
 q11:
   # What did the orders I couldn't fill actually cost me?

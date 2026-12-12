@@ -4,8 +4,11 @@ Q04: Where is my trade spend going?
 Uses DISTRESSED scenario — reads the full deduction universe including disputed/expired,
 matching what the Trade Spend Data Diagnostic piece shows.
 
-Rule: if unplanned deductions (compliance, shortage, damage — not promo) exceed
-UNPLANNED_THRESHOLD of total deductions, verdict is "you have a leakage problem."
+Rule: if operational waste exceeds UNPLANNED_THRESHOLD of total deductions,
+verdict is "you have a leakage problem." Operational waste is the canon's
+definition (deductions.operational_waste_ex_billback): every retailer deduction
+type except promo billback. Window = the canon's trailing_36m, 2023-01-01 to
+2025-12-31 by deduction date.
 
 Thresholds calibrated from Trade Spend Diagnostic piece.
 """
@@ -21,9 +24,9 @@ _CFG = yaml.safe_load(
     (Path(__file__).parent.parent.parent / "config" / "thresholds.yaml").read_text()
 )["q04"]
 
-# Planned = promotional deductions (agreed-in-advance trade spend)
-# Unplanned = compliance, shortage, damage, post-audit — money taken without prior agreement
-_UNPLANNED_TYPES = ("compliance", "shortage", "damage", "post_audit", "audit")
+# Planned = promo billback (agreed-in-advance trade spend). Every other type is
+# operational waste, as canonical_gather.sql defines it (deduction_type <> 'promo_billback').
+_PLANNED_TYPE = "promo_billback"
 
 _SQL_DEDUCTIONS = """
 SELECT
@@ -33,6 +36,7 @@ SELECT
     COUNT(*)                                     AS count,
     ROUND(AVG(typical_recovery_rate)::numeric, 4) AS avg_recovery_rate
 FROM public_marts.fct_retailer_deductions
+WHERE deduction_date BETWEEN DATE '2023-01-01' AND DATE '2025-12-31'
 GROUP BY LOWER(deduction_type)
 ORDER BY gross_amount DESC
 """
@@ -67,7 +71,7 @@ class TradeSpendQuestion(BaseQuestion):
         total_deductions = sum(float(r["gross_amount"]) for r in ded_rows)
         unplanned_amount = sum(
             float(r["gross_amount"]) for r in ded_rows
-            if any(t in r["deduction_type"] for t in _UNPLANNED_TYPES)
+            if r["deduction_type"] != _PLANNED_TYPE
         )
         planned_amount = total_deductions - unplanned_amount
         mfr_promo = float(promo_row["mfr_funded"] or 0)
@@ -78,8 +82,8 @@ class TradeSpendQuestion(BaseQuestion):
 
         if unplanned_rate > cfg["unplanned_deduction_threshold"]:
             verdict = (
-                f"{unplanned_rate:.0%} of your deductions are unplanned: "
-                f"compliance fines, shortages, and post-audit clawbacks that were never agreed to. "
+                f"{unplanned_rate:.0%} of your deductions in 2023-2025 are operational waste: "
+                f"every deduction type except promo billback, money that was never agreed to in advance. "
                 f"The engine's ceiling is {cfg['unplanned_deduction_threshold']:.0%}. "
                 f"That gap represents ${unplanned_amount - total_deductions * cfg['unplanned_deduction_threshold']:,.0f} "
                 f"in recoverable or preventable spend."
@@ -87,7 +91,8 @@ class TradeSpendQuestion(BaseQuestion):
             verdict_detail = "leakage problem"
         else:
             verdict = (
-                f"Trade spend looks controlled: {unplanned_rate:.0%} of deductions are unplanned, "
+                f"Trade spend looks controlled: {unplanned_rate:.0%} of deductions in 2023-2025 are "
+                f"operational waste, "
                 f"within the {cfg['unplanned_deduction_threshold']:.0%} ceiling. "
                 f"Total manufacturer promo investment: ${mfr_promo:,.0f}. "
                 f"No structural leakage detected."
@@ -96,7 +101,7 @@ class TradeSpendQuestion(BaseQuestion):
 
         chart_data = ChartData(
             type="bar",
-            title="Gross deductions by type",
+            title="Gross deductions by type, 2023-2025",
             data=[
                 {
                     "type": r["deduction_type"].replace("_", " ").title(),
@@ -116,18 +121,20 @@ class TradeSpendQuestion(BaseQuestion):
             verdict=verdict,
             verdict_detail=verdict_detail,
             key_numbers=[
-                KeyNumber(label="Total deductions", value=f"${total_deductions:,.0f}"),
+                KeyNumber(label="Total deductions", value=f"${total_deductions:,.0f}",
+                          context="retailer, 2023-2025"),
                 KeyNumber(
-                    label="Unplanned share",
+                    label="Operational waste share",
                     value=f"{unplanned_rate:.0%}",
-                    context="compliance, shortage, damage",
+                    context=f"${unplanned_amount:,.0f}: every type except promo billback",
                 ),
                 KeyNumber(label="Manufacturer promo spend", value=f"${mfr_promo:,.0f}"),
             ],
             chart=chart_data,
             rule_explanation=(
-                f"Unplanned = compliance + shortage + damage + post-audit deduction types. "
-                f"Fires when unplanned share > {cfg['unplanned_deduction_threshold']:.0%} of total deductions. "
+                f"Operational waste = every retailer deduction type except promo billback "
+                f"(the canon's definition), deductions dated 2023-01-01 to 2025-12-31 (trailing 36 months). "
+                f"Fires when operational waste > {cfg['unplanned_deduction_threshold']:.0%} of total deductions. "
                 f"Uses distressed scenario: full deduction universe including expired and disputed. "
                 f"Thresholds from Trade Spend Diagnostic."
             ),
