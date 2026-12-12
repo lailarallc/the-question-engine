@@ -27,6 +27,7 @@ OUT_DIR = ROOT / "static" / "pdfs"
 os.environ.setdefault("PYTHONPATH", str(ROOT))
 sys.path.insert(0, str(ROOT))
 
+from engine import provenance  # noqa: E402
 from engine.registry import registry  # noqa: E402
 
 
@@ -43,8 +44,10 @@ def tex_esc(s: str) -> str:
     return s.replace("\x00", r"\textbackslash{}")
 
 
-def key_numbers_tex(key_numbers) -> str:
-    """Build pre-escaped LaTeX tabular rows: bold navy value | label (+ context)."""
+def key_numbers_tex(key_numbers, legend: str = "") -> str:
+    """Build pre-escaped LaTeX tabular rows: bold navy value | label (+ context).
+    A non-empty legend ("derived from the database, not canon", engine/provenance.py)
+    becomes a last full-width row in footnote style; its dagger matches the mark."""
     rows = []
     for kn in key_numbers:
         label = tex_esc(kn.label)
@@ -52,7 +55,12 @@ def key_numbers_tex(key_numbers) -> str:
             label += (r" \newline \textcolor{textsec}{\footnotesize "
                       + tex_esc(kn.context) + "}")
         value = r"\textcolor{navy}{\textbf{" + tex_esc(kn.value) + "}}"
+        if kn.db_derived:
+            value += r"\textcolor{textsec}{\textsuperscript{\textdagger}}"
         rows.append(f"{value} & {label} \\\\[0.06in]")
+    if legend:
+        text = tex_esc(legend).replace("\u2020", r"\textdagger{}")
+        rows.append(r"\multicolumn{2}{@{}p{7.0in}@{}}{\textcolor{textsec}{\footnotesize\textit{" + text + r"}}} \\")
     return "\n".join(rows)
 
 
@@ -60,7 +68,7 @@ def render_one(question) -> tuple[str, bool, str]:
     """Run a question and render its PDF. Returns (id, ok, note)."""
     qid = question.meta().id
     try:
-        r = question.run()
+        r = provenance.apply(question.run())
     except Exception as exc:  # surface DB/rule failures per-question
         return qid, False, f"run() failed: {exc}"
 
@@ -68,7 +76,7 @@ def render_one(question) -> tuple[str, bool, str]:
         "question": r.question,
         "verdict": r.verdict,
         "verdict_detail": r.verdict_detail,
-        "key_numbers_tex": key_numbers_tex(r.key_numbers),
+        "key_numbers_tex": key_numbers_tex(r.key_numbers, r.db_derived_legend or ""),
         "rule_explanation": r.rule_explanation,
         "go_deeper_link": r.go_deeper_link or "",
         "go_deeper_label": r.go_deeper_label or "",

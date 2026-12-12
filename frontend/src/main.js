@@ -96,9 +96,13 @@ function renderVerdict(v) {
   v.key_numbers.forEach(kn => {
     const el = document.createElement("div");
     el.className = "key-number";
-    el.innerHTML = `<span class="kn-value">${kn.value}</span><div class="kn-label">${kn.label}</div>`;
+    // Dagger = derived from the database, not canon (engine/provenance.py).
+    const mark = kn.db_derived
+      ? `<sup class="kn-mark" title="Derived from the database, not canon">\u2020</sup>` : "";
+    el.innerHTML = `<span class="kn-value">${kn.value}${mark}</span><div class="kn-label">${kn.label}</div>`;
     knContainer.appendChild(el);
   });
+  $("kn-legend").textContent = v.db_derived_legend || "";
 
   if (v.chart) {
     const svgEl = $("verdict-chart");

@@ -2,6 +2,14 @@
 
 ---
 
+## 2026-12-12 - Database figures with no canon key carry a visible label
+
+**Decision:** second half of the 2026-12-12 ruling. Adding canon keys needs Shawn's signature, so none were added. Instead every figure the reconciliation found with no canon key is labelled "Derived from the database, not canon": a dagger on its key number, a one-line legend under the key numbers (page and PDF), and a line in the method note naming every such figure on the page. The API payload carries `db_derived` per key number, `db_derived_legend` and `db_derived_note`. The list lives in `config/provenance.yaml`; `engine/provenance.py` applies it in the API and the PDF render.
+
+**When a figure gets a canon key:** delete it from `config/provenance.yaml` and re-render that PDF.
+
+---
+
 ## 2026-12-12 - Canon is the source of truth: seven mismatches fixed to the canon's definitions
 
 **Ruling (Shawn, verbatim):** "Question Engine: canon is the source of truth. One PR fixing all seven mismatches to the canon's definitions (dollar-weighted win rate and retailer rates, all operational waste types, 2 of 50 kill candidates, 21 of 50 dimension errors), the q13 rounding (8.7%), the q08 pallet-fine filter, and one named 'deduction rate' with the other figure relabelled. Re-render affected PDFs. Log the verdict flips in DECISIONS. Merge when golden and drift pass. Second PR: the 39 keyless figures get canon keys or a visible 'derived from the database, not canon' label."

@@ -5,6 +5,9 @@ class KeyNumber(BaseModel):
     label: str
     value: str
     context: str | None = None
+    # True when the figure is derived from the database and has no canon key
+    # (engine/provenance.py, config/provenance.yaml).
+    db_derived: bool = False
 
 
 class ChartData(BaseModel):
@@ -28,6 +31,9 @@ class VerdictResponse(BaseModel):
     go_deeper_label: str
     scenario: str  # "baseline" | "distressed"
     source_piece: str
+    # "Derived from the database, not canon" labels (engine/provenance.py).
+    db_derived_legend: str | None = None
+    db_derived_note: str | None = None
 
 
 class QuestionMeta(BaseModel):
