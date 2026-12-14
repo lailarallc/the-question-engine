@@ -2,7 +2,7 @@
 
 **Tier:** Heavy (portfolio front door / capstone, maintained > 3 months)
 **Status:** Phases 1–5 complete — live at ask.lailarallc.com, 13 verdicts + 13 one-pager PDFs
-**Priority:** Maintenance — no open work arc
+**Priority:** Maintenance — improvement arc 2026-12-11 done on branch `claude/improve-2026-12-11` (not merged)
 
 ---
 
@@ -17,6 +17,31 @@ This project does not touch the lailara-website repo. Website surfacing and cont
 ## Current focus
 
 Maintenance. All phases complete: 13/13 verdicts pass at ask.lailarallc.com; q05/q06 stub 503 (awaiting the EDI reconciliation + recall source pieces); q12 ~40s acceptable for v1; one-pager PDFs served at /api/pdf/{id}. Re-run `make pdfs` + redeploy when canonical data or verdicts change.
+
+---
+
+## Improvement arc — 2026-12-11 (overdue /improve pass, branch `claude/improve-2026-12-11`)
+
+**Goal:** Improvement pass: protect the database behind the public verdict endpoint, run the tests in CI, add the missing project CLAUDE.md.
+
+**Why this arc, why now:** Scheduled review, overdue since 2026-10-21. No owner interview (batch run); open items from the 2026-09-23 audit and HANDOFF count as owner concerns. Still open from that audit: public POST endpoints run live SQL with no cache or limit (q12 ~40s); CI runs no tests; no project CLAUDE.md; `preflight` missing from `.PHONY`; q11 and q04 figure questions.
+
+**Tasks:**
+- [x] Cache each verdict for an hour; one computation per question at a time; bounded wait (90s) and 30s failure memory (`api/routers/verdict.py`, 8 tests in `tests/test_verdict_cache.py`)
+- [x] `.github/workflows/tests.yml` runs `pytest tests/ -v` on push and PR, read-only token
+- [x] Project `CLAUDE.md`
+- [x] `preflight` in `.PHONY`
+- [x] Code review (ce-code-review, report-only) and fixes for its findings
+
+**Out of scope:**
+- Gate `fly-deploy.yml` on the tests: changes the production deploy path; owner's call (Needs you).
+- Postgres `statement_timeout` / `connect_timeout` in `db/connection.py`: changes production connection behaviour and needs a live check against q12's ~40s.
+- q11 counts pre-authorization weeks as stockouts and its rule note describes a check the code does not do; q04 is labelled "distressed" with no scenario filter. Both move or relabel a published figure (Needs you), and any copy change needs a PDF re-render with DB access.
+- Live app connects as the Postgres superuser: login privileges, owner-class (Needs you).
+- Two gitleaks hits are placeholder URLs (`.env.example:2`, `db/connection.py:21`); an allowlist can come with the next `.gitleaks.toml` change.
+- Review P3s: cached response object is shared across callers (safe while nothing mutates it); `run_verdict` has no return annotation; the concurrency tests use sleeps, not barriers; `tests.yml` runs twice on PR branch pushes (same pattern as `canonical-drift.yml`).
+
+**Definition of done:** 45 tests pass with DB env cleared and no port open (baseline 37); drift gate clean; a second verdict request within an hour makes no query; five simultaneous requests make one; a hung computation returns 503 within `LOCK_WAIT_SECONDS`; CLAUDE.md claims checked against the repo by a reviewer.
 
 ---
 
@@ -96,3 +121,10 @@ Maintenance. All phases complete: 13/13 verdicts pass at ask.lailarallc.com; q05
 - **Verification:** tests 15/15 pass (no DB); canonical drift gate clean; findings in q04/q13/q15 confirmed against committed static/pdfs text. Manual security/code/SQL pass replaced /security-review, /ce:review, and data-science-reviewer. No database connections made.
 - **Action taken:** Audit only — no fixes this session
 - **Next review:** 2026-10-21
+
+### 2026-12-11 — Improvement pass
+- **Trigger:** scheduled review (overdue since 2026-10-21), batch /improve run, no owner interview
+- **What was reviewed:** workflow files, code (api, engine, db), tests, CI, dependencies, git hygiene, gitleaks history + tree; ce-code-review (correctness, testing, standards+maintainability, security+reliability, Python); data review by code reading only (no DB access)
+- **What was fixed:** verdict cache with per-question lock, bounded wait and failure memory; tests CI workflow (read-only token); project CLAUDE.md; `preflight` in `.PHONY`. Tests 37 -> 45 passing.
+- **Deferred:** deploy gate on tests, DB statement timeout, q11/q04 figure questions, superuser login (see arc Out of scope and HANDOFF Needs you)
+- **Next review:** 2027-01-08

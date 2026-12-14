@@ -346,3 +346,146 @@ def test_q02_peak_financing_need_key_number_is_a_positive_amount():
     kn = {k.label: k.value for k in result.key_numbers}
     assert kn["Modeled peak financing need"] == "$91,979"
     assert "$91,979 of working capital" in result.verdict
+
+
+# ── q11: weeks before a store was authorized are not stockouts (2026-12-12) ──
+
+def _q11_row(sku, store, authorized, weeks_with_sales, avg_units=2.0, price=5.0,
+             first=None, last=None):
+    from datetime import date
+    return {
+        "sku": sku, "store_id": store, "product_name": f"Product {sku}",
+        "authorized_date": authorized, "weeks_with_sales": weeks_with_sales,
+        "avg_weekly_units": avg_units, "wholesale_price": price,
+        "first_week": first or date(2024, 1, 6), "last_week": last or date(2024, 3, 30),
+    }
+
+
+def _run_q11(rows):
+    from engine.questions.q11_stockout_cost import StockoutCostQuestion
+
+    with patch("engine.questions.q11_stockout_cost.query", return_value=rows):
+        return StockoutCostQuestion().run()
+
+
+def test_q11_authorized_weeks_counts_only_weeks_on_or_after_authorization():
+    from datetime import date, datetime
+    from engine.questions.q11_stockout_cost import authorized_weeks
+
+    first, last = date(2024, 1, 6), date(2024, 3, 30)   # 13 Saturday week-endings
+    assert authorized_weeks(date(2023, 6, 1), first, last) == 13   # before the range: all
+    assert authorized_weeks(first, first, last) == 13               # on the first week
+    assert authorized_weeks(date(2024, 1, 7), first, last) == 12    # day after: next week on
+    assert authorized_weeks(date(2024, 1, 13), first, last) == 12   # on the 2nd week-ending
+    assert authorized_weeks(date(2024, 1, 14), first, last) == 11
+    assert authorized_weeks(last, first, last) == 1                 # authorized in the last week
+    assert authorized_weeks(date(2024, 4, 1), first, last) == 0     # after the range: none
+    assert authorized_weeks(datetime(2024, 1, 7, 9, 0), first, last) == 12  # datetimes accepted
+
+
+def test_q11_pre_authorization_weeks_are_not_stockouts():
+    """A store authorized in week 11 of 13 that sold 2 weeks has no stockout weeks."""
+    from datetime import date
+
+    rows = [
+        _q11_row("A", "S1", date(2023, 1, 1), 10),    # 13 authorized weeks, 3 zero
+        _q11_row("A", "S2", date(2024, 3, 16), 2),    # 3 authorized weeks (3/16, 3/23, 3/30), 1 zero
+        _q11_row("B", "S3", date(2024, 3, 20), 2),    # 2 authorized weeks, 0 zero: not a stockout
+    ]
+    result = _run_q11(rows)
+    kn = {k.label: k for k in result.key_numbers}
+    # Old rule: S2 = 13 - 2 = 11 zero weeks, S3 = 11 → 25 store-weeks.
+    assert kn["Zero-velocity store-weeks"].value == "4"
+    # 4 weeks × 2 units × $5
+    assert kn["Implied stockout cost"].value == "$40"
+    assert "at 2 authorized locations" in result.verdict
+    assert [d["sku"] for d in result.chart.data] == ["Product A"]
+
+
+def test_q11_scans_before_authorization_never_make_negative_stockouts():
+    from datetime import date
+
+    rows = [
+        _q11_row("A", "S1", date(2024, 3, 23), 5),    # 2 authorized weeks, 5 weeks scanned → 0
+        _q11_row("B", "S2", date(2023, 1, 1), 12, avg_units=1.0, price=10.0),  # 1 zero week, $10
+    ]
+    result = _run_q11(rows)
+    kn = {k.label: k.value for k in result.key_numbers}
+    assert kn["Zero-velocity store-weeks"] == "1"
+    assert kn["Implied stockout cost"] == "$10"
+
+
+def test_q11_never_scanned_authorization_counts_weeks_but_no_dollars():
+    from datetime import date
+
+    rows = [_q11_row("A", "S1", date(2023, 1, 1), 0, avg_units=None)]
+    result = _run_q11(rows)
+    kn = {k.label: k.value for k in result.key_numbers}
+    assert kn["Zero-velocity store-weeks"] == "13"
+    assert kn["Implied stockout cost"] == "$0"
+
+
+def test_q11_fires_above_threshold_and_ranks_worst_sku():
+    from datetime import date
+
+    rows = [
+        _q11_row("A", f"S{i}", date(2023, 1, 1), 3, avg_units=10.0, price=20.0) for i in range(200)
+    ] + [_q11_row("B", "T1", date(2023, 1, 1), 12, avg_units=1.0, price=1.0)]
+    result = _run_q11(rows)
+    # A: 200 stores × 10 weeks × 10 units × $20 = $400,000 (threshold $250,000); B: $1
+    assert result.verdict_detail == "$400,001 implied stockout cost"
+    assert "Worst offender: Product A at $400,000" in result.verdict
+    assert "(2,000 zero-velocity weeks)" in result.verdict
+    assert [d["sku"] for d in result.chart.data] == ["Product A", "Product B"]
+
+
+def test_q11_no_stockouts_raises_no_data_error():
+    from datetime import date
+    from engine.base import NoDataError
+
+    with pytest.raises(NoDataError):
+        _run_q11([_q11_row("A", "S1", date(2023, 1, 1), 13)])
+    with pytest.raises(NoDataError):
+        _run_q11([])
+
+
+def test_q11_rule_note_describes_the_authorization_rule():
+    """The rule note states what the code does: no per-week scan check it does not run."""
+    from datetime import date
+
+    note = _run_q11([_q11_row("A", "S1", date(2023, 1, 1), 10)]).rule_explanation
+    assert "authorized_date" in note
+    assert "weeks_with_sales" in note
+    assert "Weeks before a store was authorized are not counted" in note
+    assert "never scanned adds stockout weeks but no dollars" in note
+    assert "avg_weekly_units_when_selling" not in note
+    assert "for that store-week" not in note
+    assert "—" not in note and "–" not in note
+
+
+def test_q11_empty_scan_range_raises_no_data_error():
+    """No scan weeks (MIN/MAX are NULL) is missing data, not a crash."""
+    from datetime import date
+    from engine.base import NoDataError
+
+    row = _q11_row("A", "S1", date(2023, 1, 1), 0)
+    row["first_week"] = row["last_week"] = None
+    with pytest.raises(NoDataError):
+        _run_q11([row])
+
+
+def test_q11_accepts_decimals_and_breaks_ties_by_name():
+    """psycopg2 returns Decimal for numerics; SKUs with equal cost rank in a fixed order."""
+    from datetime import date
+    from decimal import Decimal
+
+    rows = [
+        _q11_row(sku, store, date(2023, 1, 1), Decimal(12),
+                 avg_units=Decimal("1.50"), price=Decimal("4.00"))
+        for sku, store in (("B", "S1"), ("A", "S2"))
+    ]
+    result = _run_q11(rows)
+    kn = {k.label: k.value for k in result.key_numbers}
+    assert kn["Zero-velocity store-weeks"] == "2"
+    assert kn["Implied stockout cost"] == "$12"   # 2 × 1 week × 1.5 units × $4
+    assert [d["sku"] for d in result.chart.data] == ["Product A", "Product B"]

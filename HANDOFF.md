@@ -1,6 +1,48 @@
 # HANDOFF — The Question Engine
 
-_Last updated: 2026-09-24_
+_Last updated: 2026-12-11_
+**Session:** /improve batch pass (overdue since 2026-10-21)
+**Branch:** `claude/improve-2026-12-11` (local only, not pushed or merged)
+**Worktree:** `C:\Users\mssha\projects\published\the-question-engine-improve-2026-12-11`
+**Phase:** Phase 5 maintenance — live at ask.lailarallc.com
+
+---
+
+## 2026-12-12 — NEEDS-YOU items (local commits only)
+
+- 2026-12-12 #3 q11: pre-authorization weeks excluded, rule note matches the code, q11 PDF withheld; 9 new tests (DECISIONS 2026-12-12). Figure not re-run: no non-production copy.
+- 2026-12-12 #4 q04: BLOCKED. No scenario column or distressed data in the warehouse marts; nothing changed (DECISIONS 2026-12-12).
+- 2026-12-12 #18 superuser login: held by the owner, nothing done.
+- 2026-12-12 #32 deploy gate: branch `claude/deploy-needs-tests-2026-12-12`, worktree `the-question-engine-deploy-needs-tests-2026-12-12`; `fly-deploy.yml` runs the unit tests and deploy `needs: tests`.
+
+---
+
+## 2026-12-11 — /improve pass
+
+**Done (local commits on the branch above):**
+- `POST /api/verdict/{id}` caches each verdict for an hour, one computation per question at a time, 90s bounded wait, 30s failure memory (DECISIONS 2026-12-11). 8 new tests.
+- `.github/workflows/tests.yml` runs `pytest tests/ -v` on push and PR (read-only token). CI ran no tests before.
+- Project `CLAUDE.md`; `preflight` added to `.PHONY`.
+- ce-code-review (report-only): 1 P1, 2 P2, 6 P3; fixed P1, both P2s and 2 P3s.
+- Tests: baseline 37 passed; final 45 passed (DB env cleared, no port open). Drift gate clean.
+- Gitleaks: 2 hits in history and tree, both placeholder URLs (`.env.example:2`, `db/connection.py:21`), no real secret.
+
+**Next:** owner reviews and merges the branch (merging deploys to Fly). Then Needs you below.
+
+**Needs you:**
+1. Gate `fly-deploy.yml` on the tests (production deploy path).
+2. q11 counts weeks before a store was authorized as stockouts, and its rule note describes a per-week check the code does not do. Fixing it moves the published q11 figure.
+3. q04 is labelled "distressed" but has no scenario filter (its total is the baseline backlog). Relabel or filter: changes the story or the figure.
+4. The live app connects as the Postgres superuser (2026-09-23 audit; DECISIONS 2026-11-30 plans a reader login at U12). Login change is yours.
+
+**Deferred (not owner-class):** Postgres `statement_timeout`/`connect_timeout` in `db/connection.py` (needs a live check against q12); gitleaks allowlist for the two placeholders; review P3s listed in PLAN arc 2026-12-11.
+
+**Others' work found and left alone:** worktrees `the-question-engine-q07` (relabel-q07-role-label), `-r5-dash` (detached), `-rerender` (rerender-withheld-pdfs); local branches canon-sync-2026-12-02, client-mode-2026-08, u19-bootstrap. No `-r5-canon` worktree exists. The shared checkout is on `main` at 5c9bdc4, 8 commits behind origin/main.
+
+---
+
+## Earlier state (2026-09-24)
+
 **Session:** Session 8 — q13/q04/q15 wrong-number fixes + q13 Walmart OTIF targets (all pushed + live)
 **Phase:** Phase 5 maintenance — live at ask.lailarallc.com
 
@@ -171,7 +213,7 @@ Carried from earlier 2026-09-24:
 | q08 | $142K realized + $264K projected | 3 of 50 SKUs have weight data gaps |
 | q09 | **2 channels negative** | Distributor + Retailer lose money; DTC +$442K |
 | q10 | **money left + broken process** | 61% expired deductions, win rate below 50% |
-| q11 | **$4.6M implied stockout cost** | 144,790 zero-velocity store-weeks at authorized locations |
+| q11 | within range | $201,250 implied stockout cost, 21,840 zero-velocity store-weeks (under the $250K threshold). *2026-12-12: was $4.6M / 144,790 (set 2026-06-10, stale; last render $4,768,273 / 142,144). The old count charged weeks before a store was authorized as stockouts; checked on the 2026-12-02 backup: no store sold a SKU before its authorization date. Owner accepted 2026-12-12. Not re-published; q11 PDF stays withheld until re-rendered.* |
 | q12 | **43.9% MAPE — forecast broken** | Forecast errors > 30% threshold; worst SKU needs investigation |
 | q13 | **8.6% ASN late — $8,175 exposure** | 327 national mass retailer late ASNs in 2025 × $25/PO (national mass retailer only; other retailers' fees unknown). *2026-09-23: was $801K at $200/incident — $200 is the DSDC "ASN Not Downloaded" fee, not Late ASN. 2026-09-24: was $100,150 (4,006 late ASNs, all 6 retailers, 3 years).* |
 | q14 | all SKUs accelerating | Portfolio +36.2% avg; slowest is Everything Bagel Spread at +24.7% |

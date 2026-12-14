@@ -1,4 +1,4 @@
-.PHONY: dev install test check-canonical lint pdfs
+.PHONY: dev install test check-canonical lint pdfs preflight
 
 install:
 	pip install -r requirements.txt
