@@ -6,8 +6,26 @@ on:
   workflow_dispatch:
 
 jobs:
+  # Deploy only what passes the unit suite (same command as tests.yml on the
+  # improve branch). Workflows can't `needs:` each other, so the deploy runs the
+  # tests itself. Every query is mocked: no DATABASE_URL or secret is needed.
+  tests:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Unit tests
+        run: python -m pytest tests/ -v
+
   deploy:
     name: Deploy
+    needs: tests
     runs-on: ubuntu-latest
     concurrency: deploy-group
     steps:
