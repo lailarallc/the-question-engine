@@ -271,3 +271,13 @@ PDFs re-rendered: q01, q03, q04, q07, q08, q10, q13, q15.
 **Scope:** The live app only. The local `.env` is unchanged. The password exists only in the Fly secret.
 
 **Do not:** point the live app back at the superuser.
+
+## 2026-12-18 — The headline counts the questions the engine answers: thirteen
+
+**Decision (owner):** the headline, meta description and Open Graph description say thirteen. q05 and q06 stay on the page as links to their full tools, below the thirteen under "Answered by their own tools", outside the count. No "coming soon" wording.
+
+**Why:** the page promised fifteen and answered thirteen. The tools behind q05 and q06 have shipped; the data is the gap. The live database has no ingredient-to-product lot tracing (q06). It can answer q05 only from the distributor payments table, which is not the EDI tool's own data.
+
+**Scope:** every count on the page and in this repo's current docs. The label's position and wording were a session call, for owner review. Supersedes the reason given on 2026-06-10 for the two stubs; fifteen stays the ceiling.
+
+**Do not:** raise the count until a native verdict is live. Follow-ups are in PLAN.md.

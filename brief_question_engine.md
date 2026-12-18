@@ -27,6 +27,8 @@ A portfolio /work page organized by deliverable type — fine for evaluators, wr
 
 ### 3. The Portfolio Piece
 
+> **2026-12-18:** this is the original brief, kept as written. The engine answers thirteen questions; q05 and q06 link to their own tools (DECISIONS 2026-12-18).
+
 **Working title:** *What's Actually Going On In My Business? — Fifteen Questions Every Food Brand CEO Asks* (working; final title should be the question itself, e.g. *Ask Cinderhaven*)
 
 The user picks a question. The engine runs rules against the Cinderhaven canonical dataset and returns: a **verdict** (one sentence, opinionated), the **one chart** that justifies it, the **three numbers** behind it, and the **"go deeper"** link into the relevant shipped piece. Fifteen questions, each a 30-second experience, each a doorway.

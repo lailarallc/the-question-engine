@@ -16,7 +16,14 @@ This project does not touch the lailara-website repo. Website surfacing and cont
 
 ## Current focus
 
-Maintenance. All phases complete: 13/13 verdicts pass at ask.lailarallc.com; q05/q06 stub 503 (awaiting the EDI reconciliation + recall source pieces); q12 ~40s acceptable for v1; one-pager PDFs served at /api/pdf/{id}. Re-run `make pdfs` + redeploy when canonical data or verdicts change.
+Maintenance. All phases complete: 13/13 verdicts pass at ask.lailarallc.com; q05/q06 are links to their full tools, outside the headline count (see Follow-ups); q12 ~40s acceptable for v1; one-pager PDFs served at /api/pdf/{id}. Re-run `make pdfs` + redeploy when canonical data or verdicts change.
+
+---
+
+## Follow-ups
+
+- [ ] **q05, why don't my numbers match my distributor's?** Build it from the distributor payments table (`public_marts.mart_distributor_reconciliation`, readable by the app's login), after a canon check of the $1,643,481 gap (2026-12-18: billed $23,938,529, paid $22,295,048; trade allowances $1,196,926, itemized deductions $228,133, chargebacks $184,041, timing $34,381). The EDI tool's own $4.4M counts planted test errors, so the page must say why the two differ. The headline then goes to fourteen.
+- [ ] **q06, what would a recall cost me?** Build it after ingredient tracing is added to the data rebuild's scope (`cinderhaven-data-realism`, which lists recalls as "lots only"). Today no table links an ingredient or packaging lot to finished goods, and the finished-goods lots trace about 1% of retail units shipped and no distributor shipments.
 
 ---
 
@@ -106,7 +113,7 @@ Maintenance. All phases complete: 13/13 verdicts pass at ask.lailarallc.com; q05
 
 - Free-text question input / LLM interpretation
 - User-uploaded data
-- More than fifteen questions
+- More than fifteen questions (thirteen answered today, two linked out)
 - Any new data generation
 
 ---

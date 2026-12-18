@@ -18,17 +18,25 @@ function renderQuestionList() {
   const container = $("question-list");
   container.innerHTML = "";
 
-  // Keep the headline count honest: the hero says "Fifteen"; if the catalog
-  // ever renders a different number of cards, show that numeral instead.
+  // Keep the headline count honest: the hero says "Thirteen", the questions
+  // this engine answers itself; if that number changes, show the numeral instead.
+  const answered = state.questions.filter((q) => !q.is_stub);
+  const linkedOut = state.questions.filter((q) => q.is_stub);
   const countEl = $("question-count");
-  if (countEl && state.questions.length !== 15) {
-    countEl.textContent = String(state.questions.length);
+  if (countEl && answered.length !== 13) {
+    countEl.textContent = String(answered.length);
   }
 
-  // Stubs render too — as outbound cards to their live source tools, not dead
-  // buttons. Their verdict endpoints intentionally 503 until native verdicts ship.
-  state.questions
+  // Stubs sit below the count, under their own label, as outbound cards to the
+  // full tools that answer them.
+  [...answered, ...linkedOut]
     .forEach((q) => {
+      if (q === linkedOut[0]) {
+        const label = document.createElement("h2");
+        label.className = "linked-out-label";
+        label.textContent = "Answered by their own tools";
+        container.appendChild(label);
+      }
       const card = document.createElement("div");
       card.className = "question-card" + (q.is_stub ? " is-stub" : "");
       if (q.is_stub) {

@@ -2,7 +2,7 @@
 
 ## What this project is
 
-Fifteen questions a specialty food CEO asks, each answered by a rules-based verdict computed live from the Cinderhaven Data Platform marts. Thirteen are live; q05 and q06 are stubs (503). Each verdict also has a pre-rendered one-page PDF. Live at https://ask.lailarallc.com (Fly app `ask-cinderhaven`).
+Thirteen questions a specialty food CEO asks, each answered by a rules-based verdict computed live from the Cinderhaven Data Platform marts. Two more, q05 and q06, are stubs (503) shown as links to their full tools, outside the count. Each verdict also has a pre-rendered one-page PDF. Live at https://ask.lailarallc.com (Fly app `ask-cinderhaven`).
 
 ## Tier
 
