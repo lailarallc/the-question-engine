@@ -376,3 +376,15 @@ Then hit `http://localhost:8000` for the frontend, or `POST http://localhost:800
 **Next:** Change fifteen to thirteen in lailara-website once its upgrade session is done, and re-record the video.
 
 ---
+
+## 2026-12-18 12:18
+
+**What changed:** q04 is labelled "baseline scenario" instead of "distressed". Its one-pager is withheld until re-rendered.
+
+**Why:** The label was wrong: no distressed filter or data exists. Owner ruling, 2026-12-18.
+
+**State:** Figures unchanged ($1,116,468; 87%). Closes the q04 Needs-you item.
+
+**Next:** The q04 relabel and the "thirteen" change are both on main, so re-render the 12 PDFs, then delete q04 from `config/pdfs.yaml`.
+
+---

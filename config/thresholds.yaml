@@ -27,7 +27,7 @@ q03:
   min_solo_stores: 30                     # cannibalization counts only with 30+ solo stores
 
 q04:
-  # Where is my trade spend going? (distressed scenario)
+  # Where is my trade spend going? (baseline scenario)
   unplanned_deduction_threshold: 0.25     # > 25% of gross deductions are operational waste = leakage problem
   # Operational waste = every deduction type except promo_billback (canon, trailing 36 months)
 

@@ -2,4 +2,5 @@
 # is older than the live verdict. The API returns 404 for these ids and the UI
 # hides their download links. The files stay on disk.
 # To re-enable one after `make pdfs` re-renders it, delete its id from this list.
-withheld: []
+withheld:
+  - q04   # still says "distressed scenario"; relabelled baseline 2026-12-18
