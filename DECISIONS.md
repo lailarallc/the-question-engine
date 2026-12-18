@@ -261,3 +261,13 @@ PDFs re-rendered: q01, q03, q04, q07, q08, q10, q13, q15.
 3. The README names no real retailer or distributor; it uses the role labels (national mass retailer, club retailer, natural grocer, regional natural grocer, conventional grocer, Distributor A/B/C).
 4. Stale one-pagers are withheld, not deleted: `config/pdfs.yaml` lists q07, q10, q12, q13, q14. `/api/pdf/<id>` returns 404 for them and the UI hides their links. After `make pdfs` re-renders one, delete its id from that list.
 5. q09 stays as labelled (entry above).
+
+## 2026-12-18 — The live app connects as its own read-only login
+
+**Decision:** `ask-cinderhaven`'s `DATABASE_URL` secret uses `the_question_engine_reader`, not the `postgres` superuser. The login is a non-superuser member of `cinderhaven_reader`, read-only by default, and can write to no table or schema.
+
+**Why:** Owner's instruction, 2026-12-18; the platform planned this reader login on 2026-11-30. Access comes through `cinderhaven_reader` because dbt strips grants it does not list when it rebuilds. That role also reads a few platform schemas this app does not use (`costing`, `copack`, `voidfinder`).
+
+**Scope:** The live app only. The local `.env` is unchanged. The password exists only in the Fly secret.
+
+**Do not:** point the live app back at the superuser.

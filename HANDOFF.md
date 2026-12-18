@@ -326,3 +326,17 @@ Then hit `http://localhost:8000` for the frontend, or `POST http://localhost:800
 | `config/questions.yaml` | Master question manifest |
 | `scripts/check_canonical.py` | Release gate — populate expected values from CINDERHAVEN_CANONICAL.md |
 | `tests/test_engine.py` | Rule logic unit tests |
+
+---
+
+## 2026-12-18 11:21
+
+**What changed:** ask-cinderhaven now connects to cinderhaven-db as its own read-only login, `the_question_engine_reader`, instead of the superuser.
+
+**Why:** A public app that only reads should not hold a login that can change or drop anything.
+
+**State:** Live on Fly v64. 13 verdicts return the same JSON as before the switch; q05 and q06 are still stubs. Writes are refused, including from the app's own machine. The local `.env` is unchanged.
+
+**Next:** Nothing open from this change.
+
+---
