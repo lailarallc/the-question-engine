@@ -340,3 +340,15 @@ Then hit `http://localhost:8000` for the frontend, or `POST http://localhost:800
 **Next:** Nothing open from this change.
 
 ---
+
+## 2026-12-18 11:40
+
+**What changed:** q11's one-pager is re-rendered at $201,250 and downloadable again, and its go-deeper link works (PR #19).
+
+**Why:** The committed PDF still showed $4,768,273, the superseded count, and the link returned 404. It now points at shortships.lailarallc.com, as `config/questions.yaml` lists.
+
+**State:** Live PDF is byte-identical to the render; nothing is withheld. Five merged remote branches deleted; `u19-bootstrap` is unmerged and left. The question-engine video does not show q11. The other 12 live questions' go-deeper links still return 404.
+
+**Next:** Point those 12 modules' `go_deeper_link` at the addresses in `config/questions.yaml`, then re-render their PDFs.
+
+---
