@@ -1,8 +1,8 @@
 """
 Q04: Where is my trade spend going?
 
-Uses DISTRESSED scenario — reads the full deduction universe including disputed/expired,
-matching what the Trade Spend Data Diagnostic piece shows.
+Uses BASELINE scenario: every retailer deduction in the mart, including disputed and
+expired ones. The marts hold no distressed layer.
 
 Rule: if operational waste exceeds UNPLANNED_THRESHOLD of total deductions,
 verdict is "you have a leakage problem." Operational waste is the canon's
@@ -61,7 +61,7 @@ class TradeSpendQuestion(BaseQuestion):
             short_label="Trade spend going where?",
             source_piece="Trade Spend Data Diagnostic",
             go_deeper_link="https://trade-spend.lailarallc.com",
-            scenario="distressed",
+            scenario="baseline",
         )
 
     def run(self) -> VerdictResponse:
@@ -135,7 +135,7 @@ class TradeSpendQuestion(BaseQuestion):
                 f"Operational waste = every retailer deduction type except promo billback "
                 f"(the canon's definition), deductions dated 2023-01-01 to 2025-12-31 (trailing 36 months). "
                 f"Fires when operational waste > {cfg['unplanned_deduction_threshold']:.0%} of total deductions. "
-                f"Uses distressed scenario: full deduction universe including expired and disputed. "
+                f"Uses baseline scenario: every retailer deduction, including expired and disputed. "
                 f"Thresholds from Trade Spend Diagnostic."
             ),
             go_deeper_link=self.meta().go_deeper_link,

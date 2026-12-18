@@ -47,9 +47,9 @@ def test_question_ids_are_unique():
     assert len(ids) == len(set(ids))
 
 
-def test_q04_is_distressed_scenario():
+def test_q04_is_baseline_scenario():
     from engine.questions.q04_trade_spend import TradeSpendQuestion
-    assert TradeSpendQuestion().meta().scenario == "distressed"
+    assert TradeSpendQuestion().meta().scenario == "baseline"
 
 
 def test_q01_rule_fire():

@@ -34,7 +34,7 @@ questions:
     short_label: "Trade spend going where?"
     source_piece: "Trade Spend Data Diagnostic"
     go_deeper_link: "https://trade-spend.lailarallc.com"
-    scenario: distressed        # matches linked piece — do not change without updating that piece
+    scenario: baseline          # reads the baseline retailer deductions; no distressed layer exists in the marts
     is_stub: false
 
   - id: q05

@@ -281,3 +281,13 @@ PDFs re-rendered: q01, q03, q04, q07, q08, q10, q13, q15.
 **Scope:** every count on the page and in this repo's current docs. The label's position and wording were a session call, for owner review. Supersedes the reason given on 2026-06-10 for the two stubs; fifteen stays the ceiling.
 
 **Do not:** raise the count until a native verdict is live. Follow-ups are in PLAN.md.
+
+## 2026-12-18 — q04 is labelled baseline
+
+**Decision (owner):** q04 (trade spend) says "baseline scenario". No figure moves: $1,116,468 of deductions, 87% ($971,431) operational waste.
+
+**Why:** It was labelled distressed but never filtered for it. `fct_retailer_deductions` has no scenario column, and the total is the baseline one.
+
+**Scope:** `config/questions.yaml`, the q04 module (docstring, meta, method note), the `config/thresholds.yaml` comment, the test. Supersedes the q04 part of 2026-06-10; the rule that each question declares its scenario stands. q06 still says distressed: it is a stub.
+
+**PDF:** the q04 one-pager is withheld until it is re-rendered, because it prints the old label.
