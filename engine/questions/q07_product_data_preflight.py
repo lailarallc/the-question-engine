@@ -87,7 +87,7 @@ class ProductDataPreflightQuestion(BaseQuestion):
             question="Is my product data going to break at a national mass retailer?",
             short_label="Product data retailer-ready?",
             source_piece="Product Data Health Audit",
-            go_deeper_link="https://lailarallc.com/product-data-health-audit",
+            go_deeper_link="https://audit.lailarallc.com",
             scenario="baseline",
         )
 

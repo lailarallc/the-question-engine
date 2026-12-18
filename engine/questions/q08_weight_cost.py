@@ -61,7 +61,7 @@ class WeightCostQuestion(BaseQuestion):
             question="What does one wrong weight cost?",
             short_label="Cost of wrong weight?",
             source_piece="Dimension & Weight Integrity",
-            go_deeper_link="https://lailarallc.com/dimension-weight-integrity",
+            go_deeper_link="https://dimensions.lailarallc.com",
             scenario="baseline",
         )
 
