@@ -2,7 +2,7 @@
 
 **Tier:** Heavy (portfolio front door / capstone, maintained > 3 months)
 **Status:** Phases 1–5 complete — live at ask.lailarallc.com, 13 verdicts + 13 one-pager PDFs
-**Priority:** Maintenance — improvement arc 2026-12-11 done on branch `claude/improve-2026-12-11` (not merged)
+**Priority:** Maintenance — improvement arc 2026-12-11 done and merged (PR #15)
 
 ---
 
@@ -22,6 +22,8 @@ Maintenance. All phases complete: 13/13 verdicts pass at ask.lailarallc.com; q05
 
 ## Follow-ups
 
+- [x] **Go-deeper links and one-pagers** (2026-12-18): all 13 links fixed, all 13 PDFs re-rendered, nothing withheld (PRs #19, #21, #27).
+- [ ] **`u19-bootstrap`:** bring it up to date with main, run the tests and drift gate, then the owner merges or retires it.
 - [ ] **q05, why don't my numbers match my distributor's?** Build it from the distributor payments table (`public_marts.mart_distributor_reconciliation`, readable by the app's login), after a canon check of the $1,643,481 gap (2026-12-18: billed $23,938,529, paid $22,295,048; trade allowances $1,196,926, itemized deductions $228,133, chargebacks $184,041, timing $34,381). The EDI tool's own $4.4M counts planted test errors, so the page must say why the two differ. The headline then goes to fourteen.
 - [ ] **q06, what would a recall cost me?** Build it after ingredient tracing is added to the data rebuild's scope (`cinderhaven-data-realism`, which lists recalls as "lots only"). Today no table links an ingredient or packaging lot to finished goods, and the finished-goods lots trace about 1% of retail units shipped and no distributor shipments.
 

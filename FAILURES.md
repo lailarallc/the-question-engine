@@ -2,6 +2,42 @@
 
 ---
 
+## 2026-12-18: Every live question's go-deeper link was dead and nothing noticed
+
+**What was tried:** Each question module carried its own `go_deeper_link`, beside a second copy in `config/questions.yaml`.
+
+**Why it failed:** The manifest held the tools' live addresses, but the page and the PDFs read the module's copy, which pointed at lailarallc.com paths that returned 404. No test compared the two.
+
+**Fix:** All 13 modules use the manifest's address. `test_go_deeper_links_match_the_manifest` covers all 15 questions.
+
+**Lesson:** Two copies of one value need a test that they agree. The test does not load the links; a tool that moves still breaks them.
+
+---
+
+## 2026-12-18: Withholding a PDF hid it on the site, not on GitHub
+
+**What was tried:** q11 was listed in `config/pdfs.yaml` `withheld` while its PDF showed a superseded $4,768,273.
+
+**Why it failed:** The list only stops the app serving the file. The repo is public, so `static/pdfs/q11.pdf` stayed readable on GitHub, on main and six other branches.
+
+**Fix:** Re-rendered q11; deleted five of the branches. `u19-bootstrap` and git history still hold the old file.
+
+**Lesson:** Withholding is a stopgap. Re-render promptly, and treat anything committed here as published.
+
+---
+
+## 2026-12-18: PDF comparison script reported 12 false mismatches
+
+**What was tried:** Piping each PDF to `pdftotext` on stdin to compare it with the live verdict.
+
+**Why it failed:** It returned no text on this machine and the script did not check, so every field looked missing. A page number inside q13's method note then caused one more false mismatch.
+
+**Fix:** Pass a file path, fail on an empty extraction, strip page numbers.
+
+**Lesson:** A checker must fail loudly when it has read nothing.
+
+---
+
 ## 2026-12-11 — First verdict cache waited on its lock with no limit
 
 **What was tried:** A per-question `with lock:` around `q.run()`, with only successes cached.
