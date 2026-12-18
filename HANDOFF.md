@@ -388,3 +388,15 @@ Then hit `http://localhost:8000` for the frontend, or `POST http://localhost:800
 **Next:** The q04 relabel and the "thirteen" change are both on main, so re-render the 12 PDFs, then delete q04 from `config/pdfs.yaml`.
 
 ---
+
+## 2026-12-18 12:33
+
+**What changed:** The other 12 one-pagers are re-rendered with working go-deeper links, and q04's PDF is served again (PR #27).
+
+**Why:** They printed links that returned 404, and q04's still said "distressed scenario".
+
+**State:** All 13 PDFs are live and nothing is withheld. The 12 were compared with the live verdicts after deploy: every figure, label and link matches, and no figure moved. `u19-bootstrap` unchanged, 4 commits unmerged.
+
+**Next:** Owner decides whether `u19-bootstrap` is merged or retired.
+
+---
