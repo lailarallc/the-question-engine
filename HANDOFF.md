@@ -400,3 +400,15 @@ Then hit `http://localhost:8000` for the frontend, or `POST http://localhost:800
 **Next:** Owner decides whether `u19-bootstrap` is merged or retired.
 
 ---
+
+## 2026-12-18 12:50
+
+**Started from:** A check on whether q11's superseded $4.77M figure was still public. It was, in the committed PDF on GitHub.
+
+**Did:** Re-rendered all 13 one-pagers (PRs #19, #27), fixed all 13 live questions' go-deeper links (PRs #19, #21), and deleted five merged public branches.
+
+**State:** 13 PDFs live and matching the live page; nothing withheld; 76 tests pass; drift gate clean. `u19-bootstrap` has 4 unmerged commits, none touching a PDF. Local worktrees for the merged `deploy-needs-tests` and `improve` branches remain.
+
+**Next:** Bring `u19-bootstrap` up to date with main, run the tests and drift gate, then the owner merges or retires it. Merging deploys.
+
+---

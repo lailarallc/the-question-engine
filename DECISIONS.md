@@ -291,3 +291,13 @@ PDFs re-rendered: q01, q03, q04, q07, q08, q10, q13, q15.
 **Scope:** `config/questions.yaml`, the q04 module (docstring, meta, method note), the `config/thresholds.yaml` comment, the test. Supersedes the q04 part of 2026-06-10; the rule that each question declares its scenario stands. q06 still says distressed: it is a stub.
 
 **PDF:** the q04 one-pager is withheld until it is re-rendered, because it prints the old label.
+
+## 2026-12-18: config/questions.yaml is the source for go-deeper links (Claude, for owner review)
+
+**Decision:** Each module's `go_deeper_link` equals its entry in `config/questions.yaml`, and a test enforces it for all 15 questions.
+
+**Why:** The two copies had drifted: all 13 live questions linked to pages that returned 404.
+
+**Scope:** the 15 question modules and the 13 PDFs, which print the link. Changing a link means editing both files and re-rendering that PDF. The PDF note in the q04 entry above is closed: q04 was re-rendered and is served again (PR #27).
+
+**Do not:** point a go-deeper link at a lailarallc.com path without loading it first.
