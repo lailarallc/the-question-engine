@@ -491,14 +491,14 @@ def test_q11_accepts_decimals_and_breaks_ties_by_name():
     assert [d["sku"] for d in result.chart.data] == ["Product A", "Product B"]
 
 
-def test_q11_go_deeper_link_matches_the_manifest():
-    """The module's link is what the page and PDF show; config/questions.yaml holds the live address."""
+def test_go_deeper_links_match_the_manifest():
+    """A module's link is what the page and PDF show; config/questions.yaml holds the live address."""
     from pathlib import Path
     import yaml
-    from engine.questions.q11_stockout_cost import StockoutCostQuestion
+    from engine.registry import registry
 
     manifest = yaml.safe_load(
         (Path(__file__).parent.parent / "config" / "questions.yaml").read_text(encoding="utf-8")
     )["questions"]
-    listed = next(q["go_deeper_link"] for q in manifest if q["id"] == "q11")
-    assert StockoutCostQuestion().meta().go_deeper_link == listed
+    listed = {q["id"]: q["go_deeper_link"] for q in manifest}
+    assert {q.meta().id: q.meta().go_deeper_link for q in registry.all()} == listed
