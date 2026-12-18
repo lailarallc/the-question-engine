@@ -352,3 +352,15 @@ Then hit `http://localhost:8000` for the frontend, or `POST http://localhost:800
 **Next:** Point those 12 modules' `go_deeper_link` at the addresses in `config/questions.yaml`, then re-render their PDFs.
 
 ---
+
+## 2026-12-18 11:56
+
+**What changed:** The other 12 live questions' go-deeper links work on the live page (PR #21).
+
+**Why:** They pointed at lailarallc.com paths that returned 404. Each module now uses the address in `config/questions.yaml`, and one test keeps all 15 equal.
+
+**State:** All 15 links load live. The 12 PDFs (all live questions but q11) still print the old links. Not re-rendered: the q04 relabel and the "thirteen" headline change are not on main. `u19-bootstrap` unchanged, 4 commits unmerged.
+
+**Next:** Once both changes are on main, re-render the 12 PDFs; stop if a headline figure differs from the live page.
+
+---
