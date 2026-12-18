@@ -149,6 +149,14 @@ main {
   opacity: 0.8;
   cursor: default;
 }
+.linked-out-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #0e6e5a;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin: 32px 0 8px;
+}
 .question-text {
   font-size: 17px;
   font-weight: 400;

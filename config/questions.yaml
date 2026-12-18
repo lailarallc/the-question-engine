@@ -1,5 +1,6 @@
-# Master question list — 15 questions, ordered by display priority.
-# is_stub: true = question not yet implemented (depends on a piece not yet shipped).
+# Master question list: 13 answered by the engine, plus 2 stubs (q05, q06) shown as links
+# to their full tools, outside the headline count. Ordered by display priority.
+# is_stub: true = question not yet implemented (see PLAN.md Follow-ups).
 # scenario: which Cinderhaven scenario this question reads.
 # IMPORTANT: figures shown must reconcile to their source_piece. Never mix scenarios silently.
 
@@ -42,7 +43,7 @@ questions:
     source_piece: "EDI Reconciliation Tool"
     go_deeper_link: "https://reconcile.lailarallc.com"
     scenario: baseline
-    is_stub: true               # depends on EDI Reconciliation v2
+    is_stub: true               # data gap: see PLAN.md Follow-ups
 
   - id: q06
     question: "What would a recall cost me?"
@@ -50,7 +51,7 @@ questions:
     source_piece: "Recall Blast Radius"
     go_deeper_link: "https://recall.lailarallc.com"
     scenario: distressed
-    is_stub: true               # depends on Recall Blast Radius piece
+    is_stub: true               # data gap: see PLAN.md Follow-ups
 
   - id: q07
     question: "Is my product data going to break at a national mass retailer?"

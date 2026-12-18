@@ -13,7 +13,7 @@ mimetypes.add_type("font/woff2", ".woff2")
 
 app = FastAPI(
     title="The Question Engine",
-    description="Fifteen questions every specialty food CEO asks, answered with rules-based verdicts.",
+    description="Thirteen questions every specialty food CEO asks, answered with rules-based verdicts.",
     version="0.1.0",
 )
 

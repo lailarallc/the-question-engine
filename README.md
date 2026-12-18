@@ -1,12 +1,12 @@
 # The Question Engine
 
-Fifteen questions every specialty food brand CEO asks, each answered in 30 seconds with a rules-based verdict, one chart, and the three numbers behind it.
+Thirteen questions every specialty food brand CEO asks, each answered in 30 seconds with a rules-based verdict, one chart, and the three numbers behind it.
 
 **Live:** https://ask.lailarallc.com
 
 ## What it does
 
-The CEO picks a question; the engine runs documented rules against the Cinderhaven mart layer and returns a verdict (one sentence, opinionated), the one chart that justifies it, the three numbers behind it, and a link into the deep-dive portfolio piece. Fifteen questions, each a doorway.
+The CEO picks a question; the engine runs documented rules against the Cinderhaven mart layer and returns a verdict (one sentence, opinionated), the one chart that justifies it, the three numbers behind it, and a link into the deep-dive portfolio piece. Thirteen questions, each a doorway.
 
 Deliberately not an LLM. Every verdict is produced by explicit, readable rules with documented thresholds (`config/thresholds.yaml`) — transparency is the product.
 
@@ -16,8 +16,8 @@ Deliberately not an LLM. Every verdict is produced by explicit, readable rules w
 | Q02 | Can I afford this retailer launch? | Cost of Saying Yes |
 | Q03 | Which SKUs should die? | SKU Rationalization |
 | Q04 | Where is my trade spend going? | Trade Spend Diagnostic |
-| Q05 | Why don't my numbers match my distributor's? | EDI Reconciliation (stub) |
-| Q06 | What would a recall cost me? | Recall Blast Radius (stub) |
+| Q05 | Why don't my numbers match my distributor's? | EDI Reconciliation (link to the full tool) |
+| Q06 | What would a recall cost me? | Recall Blast Radius (link to the full tool) |
 | Q07 | Is my product data going to break at a national mass retailer? | Product Data Health Audit |
 | Q08 | What does one wrong weight cost? | Dimension & Weight Integrity |
 | Q09 | Which channel actually makes money? | Channel Profitability |
@@ -28,7 +28,7 @@ Deliberately not an LLM. Every verdict is produced by explicit, readable rules w
 | Q14 | Which SKUs are losing velocity? | Velocity Decay |
 | Q15 | What is my cash conversion cycle? | Cash Conversion |
 
-13 verdicts live; Q05 and Q06 link out to their now-live source tools (reconcile.lailarallc.com, recall.lailarallc.com) — their API verdicts intentionally 503 until native verdicts ship.
+The engine answers thirteen. Q05 and Q06 are listed below them as links to the full tools that answer them (reconcile.lailarallc.com, recall.lailarallc.com); their API verdicts return 503.
 
 ## Why it matters
 

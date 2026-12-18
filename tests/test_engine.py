@@ -4,14 +4,25 @@ Unit tests for the rules engine.
 No DB required — Q01 rule logic uses mock data.
 DB integration tests go in tests/test_integration.py (requires live connection).
 """
+from pathlib import Path
+
 import pytest
 from unittest.mock import patch
 from engine.registry import registry
 from api.models.schemas import QuestionMeta
 
 
-def test_registry_has_fifteen_questions():
-    assert len(registry.all()) == 15
+def test_engine_answers_thirteen_questions_and_links_out_two():
+    stubs = {q.meta().id for q in registry.all() if q.meta().is_stub}
+    assert stubs == {"q05", "q06"}
+    assert len(registry.all()) - len(stubs) == 13
+
+
+def test_page_headline_and_descriptions_say_thirteen():
+    html = (Path(__file__).parent.parent / "frontend" / "index.html").read_text(encoding="utf-8")
+    assert '<span id="question-count">Thirteen</span>' in html
+    assert html.count("the thirteen questions") == 2  # meta description and og:description
+    assert "fifteen" not in html.lower()
 
 
 def test_all_questions_have_valid_meta():
