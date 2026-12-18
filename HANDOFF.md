@@ -364,3 +364,15 @@ Then hit `http://localhost:8000` for the frontend, or `POST http://localhost:800
 **Next:** Once both changes are on main, re-render the 12 PDFs; stop if a headline figure differs from the live page.
 
 ---
+
+## 2026-12-18 12:05
+
+**What changed:** ask.lailarallc.com says thirteen questions, the number the engine answers; q05 and q06 are links outside the count (PR #23).
+
+**Why:** The page promised fifteen and answered thirteen.
+
+**State:** Live; all 13 verdicts return 200, q05 and q06 still 503 at the API. A returning visitor's browser can show the old page for some hours, because the app sends no Cache-Control header. Still saying fifteen: the live blog post, five other lailara-website files, and slides 2 and 6 of the tool video. lailara-website was not touched.
+
+**Next:** Change fifteen to thirteen in lailara-website once its upgrade session is done, and re-record the video.
+
+---
