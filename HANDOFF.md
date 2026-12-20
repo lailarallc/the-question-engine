@@ -424,3 +424,15 @@ Then hit `http://localhost:8000` for the frontend, or `POST http://localhost:800
 **Next:** Unchanged: bring `u19-bootstrap` up to date with main, run the tests and drift gate, then the owner merges or retires it.
 
 ---
+
+## 2026-12-20 10:45
+
+**What changed:** setup-flyctl is pinned to 1.6
+
+**Why:** It was an unpinned master on the deploy path (NEEDS-YOU #144).
+
+**State:** One line in fly-deploy.yml. The deploy already waited for the tests.
+
+**Next:** Nothing open from this change.
+
+---
