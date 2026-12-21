@@ -1,8 +1,8 @@
 {
  "_generated": {
-  "generated": "2026-12-03",
+  "generated": "2026-12-20",
   "generator": "scripts/verify_canonical.py",
-  "platform_head": "a954d80",
+  "platform_head": "86b8936",
   "source": "reference/canonical_values.yml",
   "verified_against_production": "2026-07-29"
  },
@@ -68,6 +68,9 @@
   },
   "retailer_preventable_pct": {
    "all_time": 0.7281
+  },
+  "walmart_amount": {
+   "all_time": 123166.05
   }
  },
  "cogs": {
@@ -195,6 +198,9 @@
    "trailing_12m": 52178.38,
    "trailing_24m": 102351.4,
    "trailing_36m": 145036.65
+  },
+  "retailer_expired_amount": {
+   "all_time": 586573.93
   },
   "retailer_rows": {
    "all_time": 14947,
@@ -435,6 +441,13 @@
    "now": "10669827.87",
    "reason": "no definition reproduces .88; takes its producer, 3 x (structural_annual + op_waste_annual) (owner, 2026-11-15)",
    "was": "10669827.88"
+  },
+  {
+   "date": "2026-12-20",
+   "figure": "margin.dtc_contribution_per_unit.fy2024_2026",
+   "now": "5.56",
+   "reason": "contribution definition R (where-the-money-comes-from DECISIONS, owner, 2026-12-05) subtracts DTC shipping, platform fees, refunds, chargebacks and dispute labour; keys batch 8 keyed the pre-R export five days earlier and no CI compared producers, so the canon kept 8.73 (owner, 2026-12-20)",
+   "was": "8.73"
   }
  ],
  "launch_model": {
@@ -485,7 +498,7 @@
    "fy2024_2026": -53589.0
   },
   "dtc_contribution_per_unit": {
-   "fy2024_2026": 8.73
+   "fy2024_2026": 5.56
   },
   "gross_at_landed_pct": {
    "all_time": 43.46
@@ -585,6 +598,20 @@
    "json": "preventable_pct",
    "kind": "export",
    "repo": "chargeback-prediction-model"
+  },
+  "chargebacks.walmart_amount.all_time": {
+   "file": "data/truth_table.json",
+   "kind": "export",
+   "regex": "\"chargebacks\\.national_mass_all_dollars\": \\{\\s*\"value\": (-?[\\d.]+),",
+   "repo": "graded-answers-audit",
+   "url": "https://grading.lailarallc.com/downloads/truth_table.json"
+  },
+  "deductions.retailer_expired_amount.all_time": {
+   "file": "data/truth_table.json",
+   "kind": "export",
+   "regex": "\"deductions\\.retailer_expired_dollars\": \\{\\s*\"value\": (-?[\\d.]+),",
+   "repo": "graded-answers-audit",
+   "url": "https://grading.lailarallc.com/downloads/truth_table.json"
   },
   "dimension.hero_gdsn_freight_class.current_catalog": {
    "file": "frontend/src/data/hero.json",
@@ -1188,6 +1215,10 @@
   {
    "reason": "short-ship pre-2026-09-30 Walmart rule; current $296K/yr, $888K/3yr",
    "token": "$894K"
+  },
+  {
+   "reason": "retired 2026-12-20: rounded short-ship prose; current $296K/yr, $888K/3yr",
+   "token": "$300K/yr"
   },
   {
    "reason": "retired 2026-12-02: old launch example, gross revenue Year 1; current $637,312",
