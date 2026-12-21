@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   # Deploy only what passes the unit suite (same command as tests.yml on the
   # improve branch). Workflows can't `needs:` each other, so the deploy runs the

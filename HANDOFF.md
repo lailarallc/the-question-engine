@@ -436,3 +436,15 @@ Then hit `http://localhost:8000` for the frontend, or `POST http://localhost:800
 **Next:** Nothing open from this change.
 
 ---
+
+## 2026-12-21 12:24
+
+**What changed:** python-dotenv 1.0.1 to 1.2.2, pytest 8.2.2 to 9.0.3, pytest-asyncio 0.23.7 to 1.4.0; `permissions: contents: read` in every workflow that lacked it.
+
+**Why:** OPEN-ITEMS #74 and #75. Dependabot alerts; the workflows now say how little access their token needs. pytest-asyncio moves because 0.23.7 refuses pytest 9.
+
+**State:** No app code or figure changed.
+
+**Next:** Nothing open from this change.
+
+---
