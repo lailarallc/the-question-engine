@@ -44,4 +44,8 @@ PLAN.md (arc + Improvement History), HANDOFF.md (session state), DECISIONS.md, F
 - **Role labels.** No real retailer or distributor name reaches a verdict, key number, chart, README or PDF (DECISIONS 2026-11-16, 2026-11-17).
 - **Sourced claims only.** No claim about buyers, retailers or timing without a dated source on the page (DECISIONS 2026-12-06).
 - **PDFs.** A copy change to a verdict makes its PDF stale: re-render it, or add its id to `config/pdfs.yaml` `withheld`.
-- Voice: Economist style, declarative, no marketing words, no em or en dashes in visitor-facing copy.
+- Voice v3: read lailara-blog-engine\docs\voice-guide.md and its
+  specimens before writing any copy a visitor can see. A working
+  consultant showing a peer her work and inviting them to check it.
+  Clear, direct, warm. Never sarcastic, never stuffy.
+  No marketing words, no em or en dashes in visitor-facing copy.
