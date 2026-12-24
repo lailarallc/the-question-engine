@@ -301,3 +301,11 @@ PDFs re-rendered: q01, q03, q04, q07, q08, q10, q13, q15.
 **Scope:** the 15 question modules and the 13 PDFs, which print the link. Changing a link means editing both files and re-rendering that PDF. The PDF note in the q04 entry above is closed: q04 was re-rendered and is served again (PR #27).
 
 **Do not:** point a go-deeper link at a lailarallc.com path without loading it first.
+
+## 2026-12-24 — Trade is never counted twice (Claude, for owner review)
+
+**Decision:** q01 and q10 leave out billbacks the platform marks as inside the trade allowance; q10's win rate divides by the dollars disputed.
+
+**Why:** In the rebuilt world a promo billback is one part of its payment's trade allowance (platform U11, ruling 20261223-2316), so adding the two counts trade twice. Today's production still has billbacks on top of the allowance, so today's figures must not move. The code reads the platform's own flag, `int_all_deductions.inside_trade_allowance`, through `to_jsonb`: missing or false, every row counts as before; true, the row is left out. No switch to remember on go-live day.
+
+**Scope:** `q01`, `q10`. The win rate counts every dispute, over a trade claim too, as the canon does. **Open for the go-live:** q04 calls billbacks the planned share of deductions. Once they are inside the allowance that comparison needs new words; it adds nothing twice, so it is not changed here.
