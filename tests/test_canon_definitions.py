@@ -159,8 +159,20 @@ def test_q10_win_rate_sql_is_the_canon_formula():
     sql = q10._SQL_WIN_RATE
     assert "public_intermediate.int_all_deductions" in sql
     assert "public_intermediate.int_all_disputes" in sql
-    assert "disp.dispute_id IS NULL" in sql
-    assert "d.amt - u.amt" in sql
+    # Dollars disputed; the whole deduction on a database without the column.
+    assert "COALESCE(CAST(to_jsonb(disp) ->> 'disputed_amount' AS numeric), d.deduction_amount)" in sql
+    # Every dispute counts, over a trade claim too, as in the canon.
+    assert "inside_trade_allowance" not in sql
+
+
+def test_billbacks_inside_the_trade_allowance_are_not_added_to_it():
+    """Platform ruling 20261223-2316. Its tests/test_consumer_claims_filter.py runs this filter on Postgres."""
+    from engine.questions import q01_biggest_customer as q01
+    from engine.questions import q10_deduction_recovery as q10
+
+    for sql in (q01._SQL, q10._SQL, q10._SQL_BY_RETAILER):
+        assert "deduction_id NOT IN (" in sql
+        assert "(to_jsonb(a) ->> 'inside_trade_allowance') = 'true'" in sql
 
 
 # ── q13: round once ─────────────────────────────────────────────────────────

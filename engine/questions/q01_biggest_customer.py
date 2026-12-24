@@ -23,6 +23,9 @@ _CFG = yaml.safe_load(
     (Path(__file__).parent.parent.parent / "config" / "thresholds.yaml").read_text()
 )["q01"]
 
+# Billbacks marked inside_trade_allowance are a part of the trade allowance, not a
+# deduction on top of it, so they are left out (platform U11, ruling 20261223-2316).
+# to_jsonb reads a column as NULL on a database built before it: nothing moves there.
 _SQL = """
 WITH retailer_rev AS (
     SELECT
@@ -36,6 +39,10 @@ WITH retailer_rev AS (
 retailer_ded AS (
     SELECT retailer_id, SUM(net_deduction_amount) AS total_deductions
     FROM public_marts.fct_retailer_deductions
+    WHERE deduction_id NOT IN (
+        SELECT a.deduction_id FROM public_intermediate.int_all_deductions a
+        WHERE (to_jsonb(a) ->> 'inside_trade_allowance') = 'true'
+    )
     GROUP BY retailer_id
 ),
 combined AS (

@@ -6,7 +6,7 @@ DISPUTABLE_THRESHOLD of total gross deductions, money is being left on the table
 Secondary signal: if the win rate < WIN_RATE_FLOOR, the dispute process is broken.
 Win rate is the canon's definition (deductions_recovery.cross_channel_recovered_per_disputed_pct,
 "~42% win rate per disputed dollar"): dollars recovered by every dispute, retailer and
-distributor, over the deduction dollars a dispute names. All time.
+distributor, over the dollars disputed. All time.
 
 Thresholds calibrated from Retailer Deduction Recovery piece.
 """
@@ -22,6 +22,9 @@ _CFG = yaml.safe_load(
     (Path(__file__).parent.parent.parent / "config" / "thresholds.yaml").read_text()
 )["q10"]
 
+# Billbacks marked inside_trade_allowance are a part of the trade allowance, not a
+# deduction on top of it, so they are left out (platform U11, ruling 20261223-2316).
+# to_jsonb reads a column as NULL on a database built before it: nothing moves there.
 _SQL = """
 SELECT
     SUM(deduction_amount)                                                          AS total_gross,
@@ -38,26 +41,23 @@ SELECT
 
     ROUND(AVG(typical_recovery_rate)::numeric, 4)                                  AS avg_recovery_rate
 FROM public_marts.fct_retailer_deductions
+WHERE deduction_id NOT IN (
+    SELECT a.deduction_id FROM public_intermediate.int_all_deductions a
+    WHERE (to_jsonb(a) ->> 'inside_trade_allowance') = 'true'
+)
 """
 
 # Win rate per disputed dollar, as canonical_gather.sql computes
 # deductions_recovery.cross_channel_recovered_per_disputed_pct: recovered by every
-# dispute / (all deduction dollars - dollars no dispute names), retailer + distributor.
+# dispute / the dollars it disputes, retailer + distributor. disputed_amount is what
+# the dispute argues over; on a database without that column it is the whole deduction.
 _SQL_WIN_RATE = """
-WITH d AS (
-    SELECT SUM(deduction_amount) AS amt FROM public_intermediate.int_all_deductions
-),
-u AS (
-    SELECT SUM(d.deduction_amount) AS amt
-    FROM public_intermediate.int_all_deductions d
-    LEFT JOIN public_intermediate.int_all_disputes disp ON disp.deduction_id = d.deduction_id
-    WHERE disp.dispute_id IS NULL
-),
-s AS (
-    SELECT COUNT(*) AS n, SUM(recovered_amount) AS rec FROM public_intermediate.int_all_disputes
-)
-SELECT s.n AS disputes_filed, s.rec AS recovered, d.amt - u.amt AS disputed_amount
-FROM s, d, u
+SELECT
+    COUNT(*)                   AS disputes_filed,
+    SUM(disp.recovered_amount) AS recovered,
+    SUM(COALESCE(CAST(to_jsonb(disp) ->> 'disputed_amount' AS numeric), d.deduction_amount)) AS disputed_amount
+FROM public_intermediate.int_all_disputes disp
+JOIN public_intermediate.int_all_deductions d ON d.deduction_id = disp.deduction_id
 """
 
 _SQL_BY_RETAILER = """
@@ -68,6 +68,10 @@ SELECT
     SUM(fd.recovered_amount)                                                AS recovered
 FROM public_marts.fct_retailer_deductions fd
 JOIN public_marts.dim_retailers dr ON fd.retailer_id = dr.retailer_id
+WHERE fd.deduction_id NOT IN (
+    SELECT a.deduction_id FROM public_intermediate.int_all_deductions a
+    WHERE (to_jsonb(a) ->> 'inside_trade_allowance') = 'true'
+)
 GROUP BY dr.retailer_name
 ORDER BY expired_amount DESC NULLS LAST
 LIMIT 8
