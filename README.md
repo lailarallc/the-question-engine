@@ -6,9 +6,9 @@ Thirteen questions every specialty food brand CEO asks, each answered in 30 seco
 
 ## What it does
 
-The CEO picks a question; the engine runs documented rules against the Cinderhaven mart layer and returns a verdict (one sentence, opinionated), the one chart that justifies it, the three numbers behind it, and a link into the deep-dive portfolio piece. Thirteen questions, each a doorway.
+A leader picks a question; the engine runs documented rules against the Cinderhaven mart layer and returns a verdict (one sentence, opinionated), the one chart that justifies it, the three numbers behind it, and a link into the deep-dive portfolio piece. Thirteen questions, each a doorway.
 
-Deliberately not an LLM. Every verdict is produced by explicit, readable rules with documented thresholds (`config/thresholds.yaml`) — transparency is the product.
+Every verdict is produced by explicit, readable rules with documented thresholds (`config/thresholds.yaml`). Transparency is the product.
 
 | # | Question | Source piece |
 |---|---|---|
