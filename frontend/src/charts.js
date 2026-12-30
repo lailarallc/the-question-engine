@@ -1,8 +1,8 @@
 const COLORS = {
   navy:       "#1f2e7a",
   navyLight:  "#8e9ad0",
-  teal:       "#158f75",
-  tealLight:  "#6dcdb5",
+  teal:       "#00775a",
+  tealLight:  "#91bbaa",
   gridline:   "#d9d9d9",
   textSec:    "#595959",
 };
