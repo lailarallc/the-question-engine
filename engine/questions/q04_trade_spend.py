@@ -48,6 +48,7 @@ _SQL_PROMO = """
 SELECT
     SUM(promo_cost)                AS total_promo_cost,
     SUM(promo_cost)                AS mfr_funded,
+    COUNT(promo_cost)              AS with_cost,
     COUNT(*)                       AS promo_count
 FROM public_marts.fct_promotions
 """
@@ -75,7 +76,8 @@ class TradeSpendQuestion(BaseQuestion):
         )
         planned_amount = total_deductions - unplanned_amount
         mfr_promo = float(promo_row["mfr_funded"] or 0)
-        total_trade = total_deductions + mfr_promo
+        # No promotion in the data has a cost: name it as missing, never as $0 (owner, 2027-01-01).
+        promo_known = bool(promo_row["with_cost"])
 
         unplanned_rate = unplanned_amount / total_deductions if total_deductions > 0 else 0
         cfg = _CFG
@@ -94,7 +96,8 @@ class TradeSpendQuestion(BaseQuestion):
                 f"Trade spend looks controlled: {unplanned_rate:.0%} of deductions in 2023-2025 are "
                 f"operational waste, "
                 f"within the {cfg['unplanned_deduction_threshold']:.0%} ceiling. "
-                f"Total manufacturer promo investment: ${mfr_promo:,.0f}. "
+                + (f"Total manufacturer promo investment: ${mfr_promo:,.0f}. " if promo_known
+                   else "What the promotions cost is not in this data. ") +
                 f"No structural leakage detected."
             )
             verdict_detail = "within range"
@@ -128,7 +131,8 @@ class TradeSpendQuestion(BaseQuestion):
                     value=f"{unplanned_rate:.0%}",
                     context=f"${unplanned_amount:,.0f}: every type except promo billback",
                 ),
-                KeyNumber(label="Manufacturer promo spend", value=f"${mfr_promo:,.0f}"),
+                KeyNumber(label="Manufacturer promo spend",
+                          value=f"${mfr_promo:,.0f}" if promo_known else "Not in this data"),
             ],
             chart=chart_data,
             rule_explanation=(

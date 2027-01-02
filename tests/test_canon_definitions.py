@@ -88,7 +88,7 @@ def test_q04_operational_waste_is_every_type_but_promo_billback():
 
     def fake_query(sql, params=None):
         if "fct_promotions" in sql:
-            return [{"total_promo_cost": 328_890.88, "mfr_funded": 328_890.88, "promo_count": 1}]
+            return [{"total_promo_cost": 328_890.88, "mfr_funded": 328_890.88, "with_cost": 1, "promo_count": 1}]
         return rows
 
     with patch("engine.questions.q04_trade_spend.query", side_effect=fake_query):

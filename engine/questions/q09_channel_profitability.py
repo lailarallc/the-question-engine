@@ -54,6 +54,11 @@ class ChannelProfitabilityQuestion(BaseQuestion):
         total_contribution = sum(float(r["contribution_margin"]) for r in rows)
         total_revenue = sum(float(r["gross_revenue"]) for r in rows)
         contribution_pct = total_contribution / total_revenue if total_revenue > 0 else 0
+        # The platform counts the retailers' and distributors' trade allowance from its 2027 rebuild (owner, 2027-01-01).
+        # Before it, the distributors' trade is 0. Counted, the margin names that and shows the figure before it.
+        wholesale = {r["channel"]: float(r["total_trade_spend"] or 0) for r in rows if r["channel"] in ("Retailer", "Distributor")}
+        allowance = sum(wholesale.values()) if wholesale.get("Distributor") else 0
+        before_pct = (total_contribution + allowance) / total_revenue if total_revenue > 0 else 0
 
         if negatives:
             neg_names = ", ".join(r["channel"] for r in negatives)
@@ -110,9 +115,12 @@ class ChannelProfitabilityQuestion(BaseQuestion):
                     context=f"${float(worst['contribution_margin']):,.0f}",
                 ),
                 KeyNumber(
-                    label="Total contribution margin",
+                    label="Contribution margin after all trade" if allowance else "Total contribution margin",
                     value=f"${total_contribution:,.0f}",
                     context=(
+                        f"{contribution_pct:.1%} of ${total_revenue:,.0f} gross revenue; {before_pct:.1%} before the "
+                        f"${allowance:,.0f} trade allowance retailers and distributors take; cumulative over every order in the data"
+                    ) if allowance else (
                         f"{contribution_pct:.0%} of ${total_revenue:,.0f} gross revenue; "
                         f"cumulative over every order in the data, not one year"
                     ),
@@ -123,8 +131,11 @@ class ChannelProfitabilityQuestion(BaseQuestion):
                 "Source: mart_channel_contribution, the only table where retailer, distributor, "
                 "and DTC pipelines are reconciled on a common cost basis (the canon's commercial "
                 "contribution margin). Contribution margin = gross revenue − COGS − deductions "
-                "+ dispute recoveries − chargebacks − promo spend (retailer channel) − DTC "
-                "fulfillment, processing and platform fees. Figures are cumulative over every "
+                "+ dispute recoveries − chargebacks − "
+                + ("trade − fulfillment and platform fees. Trade is the allowance retailers and distributors "
+                   "earn on what they are invoiced, the small accounts' allowance and Amazon advertising. " if allowance else
+                   "promo spend (retailer channel) − DTC fulfillment, processing and platform fees. ")
+                + "Figures are cumulative over every "
                 "order in the data, not one year. The Channel Profitability Analysis piece uses "
                 "its own definition (deductions before recoveries, and an assumed dispute labour "
                 "cost in place of retailer chargeback dollars) and annual averages, so its margins "

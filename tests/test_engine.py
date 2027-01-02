@@ -347,7 +347,7 @@ def test_q02_peak_financing_need_key_number_is_a_positive_amount():
 
     def fake_query(sql, *a, **k):
         if "fct_promotions" in sql:
-            return [{"retailer": "Big Box Co", "total_promo_cost": 10_000, "promo_count": 2}]
+            return [{"retailer": "Big Box Co", "total_promo_cost": 10_000, "with_cost": 2, "promo_count": 2}]
         return [{"retailer_name": "Big Box Co", "total_revenue": 120_000, "relationship_months": 12,
                  "first_order": None, "last_order": None}]
 
@@ -357,6 +357,48 @@ def test_q02_peak_financing_need_key_number_is_a_positive_amount():
     kn = {k.label: k.value for k in result.key_numbers}
     assert kn["Modeled peak financing need"] == "$91,979"
     assert "$91,979 of working capital" in result.verdict
+
+
+# ── promotion costs that are not in the data are named, never $0 (owner, 2027-01-01) ──
+
+def test_q02_and_q04_name_a_promotion_cost_that_is_not_in_the_data():
+    from engine.questions.q02_retailer_launch_cost import RetailerLaunchCostQuestion
+    from engine.questions.q04_trade_spend import TradeSpendQuestion
+
+    def fake_query(sql, *a, **k):
+        if "fct_promotions" in sql:
+            return [{"retailer": "Big Box Co", "total_promo_cost": None, "mfr_funded": None, "with_cost": 0, "promo_count": 2}]
+        if "fct_retailer_deductions" in sql:
+            return [{"deduction_type": "promo_billback", "gross_amount": 90, "net_amount": 90, "count": 1, "avg_recovery_rate": 0},
+                    {"deduction_type": "short_ship", "gross_amount": 10, "net_amount": 10, "count": 1, "avg_recovery_rate": 0}]
+        return [{"retailer_name": "Big Box Co", "total_revenue": 120_000, "relationship_months": 12,
+                 "first_order": None, "last_order": None}]
+
+    with patch("engine.questions.q02_retailer_launch_cost.query", side_effect=fake_query):
+        q02 = RetailerLaunchCostQuestion().run()
+    with patch("engine.questions.q04_trade_spend.query", side_effect=fake_query):
+        q04 = TradeSpendQuestion().run()
+    for result, labels in ((q02, ("Slowest revenue-coverage", "Total promo investment")), (q04, ("Manufacturer promo spend",))):
+        kn = {k.label: k.value for k in result.key_numbers}
+        assert [kn[x] for x in labels] == ["Not in this data"] * len(labels)
+        assert "not in this data" in result.verdict and "$0" not in result.verdict
+    assert q02.chart.data == [] and "$91,979" in q02.verdict
+
+
+@pytest.mark.parametrize("distributor_trade,label,context", [
+    (100.0, "Contribution margin after all trade", "30.0% of $2,000 gross revenue; 45.0% before the $300 trade allowance"),
+    (0.0, "Total contribution margin", "30% of $2,000 gross revenue"),
+])
+def test_q09_names_the_margins_basis_and_shows_the_figure_before_the_allowance(distributor_trade, label, context):
+    from engine.questions.q09_channel_profitability import ChannelProfitabilityQuestion
+
+    rows = [{"channel": c, "gross_revenue": 1000.0, "contribution_margin": m, "total_trade_spend": t, "revenue_share": 0.5}
+            for c, m, t in (("Retailer", 400.0, 200.0), ("Distributor", 200.0, distributor_trade))]
+    with patch("engine.questions.q09_channel_profitability.query", return_value=rows):
+        result = ChannelProfitabilityQuestion().run()
+    kn = {k.label: k.context for k in result.key_numbers}
+    assert kn[label].startswith(context)
+    assert ("the allowance retailers and distributors earn" in result.rule_explanation) is bool(distributor_trade)
 
 
 # ── q11: weeks before a store was authorized are not stockouts (2026-12-12) ──

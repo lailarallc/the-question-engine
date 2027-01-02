@@ -38,6 +38,7 @@ q08:
 q09:
   key_numbers:
     - "Total contribution margin"
+    - "Contribution margin after all trade"
   also: "the total gross revenue, and each channel's revenue share in the verdict and chart"
 q10:
   key_numbers:

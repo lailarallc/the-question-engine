@@ -47,6 +47,7 @@ _SQL_PROMO = """
 SELECT
     retailer,
     SUM(promo_cost) AS total_promo_cost,
+    COUNT(promo_cost) AS with_cost,
     COUNT(*)        AS promo_count
 FROM public_marts.fct_promotions
 GROUP BY retailer
@@ -71,6 +72,8 @@ class RetailerLaunchCostQuestion(BaseQuestion):
     def run(self) -> VerdictResponse:
         revenue_rows = {r["retailer_name"]: r for r in query(_SQL_REVENUE)}
         promo_rows = {r["retailer"]: r for r in query(_SQL_PROMO)}
+        # No promotion in the data has a cost: name it as missing, never as $0 (owner, 2027-01-01).
+        promo_known = any(r["with_cost"] for r in promo_rows.values())
 
         combined = []
         for name, rev in revenue_rows.items():
@@ -105,7 +108,14 @@ class RetailerLaunchCostQuestion(BaseQuestion):
             f"spend, and payment terms are counted"
         )
 
-        if worst["coverage_months"] > cfg["breakeven_months_threshold"]:
+        if not promo_known:
+            verdict = (
+                f"What the promotions cost is not in this data, so this page cannot say how fast a "
+                f"retailer's revenue covers them. What it can say: {modeled}. Judge a launch on "
+                f"contribution margin and cash runway."
+            )
+            verdict_detail = "promotion costs are not in this data"
+        elif worst["coverage_months"] > cfg["breakeven_months_threshold"]:
             verdict = (
                 f"Your slowest launch, {worst['retailer_name']}, needs "
                 f"{_fmt_months(worst['coverage_months'])} of revenue just to cover its promo outlay, "
@@ -126,14 +136,15 @@ class RetailerLaunchCostQuestion(BaseQuestion):
 
         chart_data = ChartData(
             type="bar",
-            title="Revenue-to-promo coverage ratio by retailer",
+            title="Revenue-to-promo coverage ratio by retailer" if promo_known
+                  else "Revenue-to-promo coverage ratio: promotion costs are not in this data",
             data=[
                 {
                     "retailer": r["retailer_name"],
                     "revenue_to_promo": round(r["revenue_to_promo"], 2),
                     "coverage_months": round(r["coverage_months"], 1),
                 }
-                for r in combined[:8]
+                for r in (combined[:8] if promo_known else [])
             ],
             x_key="retailer",
             y_key="revenue_to_promo",
@@ -148,8 +159,8 @@ class RetailerLaunchCostQuestion(BaseQuestion):
             key_numbers=[
                 KeyNumber(
                     label="Slowest revenue-coverage",
-                    value=_fmt_months(worst["coverage_months"]),
-                    context=worst["retailer_name"],
+                    value=_fmt_months(worst["coverage_months"]) if promo_known else "Not in this data",
+                    context=worst["retailer_name"] if promo_known else "needs promotion costs",
                 ),
                 KeyNumber(
                     label="Modeled peak financing need",
@@ -158,7 +169,7 @@ class RetailerLaunchCostQuestion(BaseQuestion):
                 ),
                 KeyNumber(
                     label="Total promo investment",
-                    value=f"${total_promo_all:,.0f}",
+                    value=f"${total_promo_all:,.0f}" if promo_known else "Not in this data",
                 ),
             ],
             chart=chart_data,
