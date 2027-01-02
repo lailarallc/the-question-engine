@@ -183,9 +183,9 @@ def test_q09_total_contribution_is_labelled_with_share_and_window():
     from engine.questions.q09_channel_profitability import ChannelProfitabilityQuestion
 
     rows = [
-        {"channel": "Retailer", "gross_revenue": 600.0, "contribution_margin": 300.0, "revenue_share": 0.6},
-        {"channel": "Distributor", "gross_revenue": 350.0, "contribution_margin": 170.0, "revenue_share": 0.35},
-        {"channel": "DTC", "gross_revenue": 50.0, "contribution_margin": 20.0, "revenue_share": 0.05},
+        {"channel": "Retailer", "gross_revenue": 600.0, "contribution_margin": 300.0, "total_trade_spend": 0.0, "revenue_share": 0.6},
+        {"channel": "Distributor", "gross_revenue": 350.0, "contribution_margin": 170.0, "total_trade_spend": 0.0, "revenue_share": 0.35},
+        {"channel": "DTC", "gross_revenue": 50.0, "contribution_margin": 20.0, "total_trade_spend": 0.0, "revenue_share": 0.05},
     ]
     with patch("engine.questions.q09_channel_profitability.query", return_value=rows):
         result = ChannelProfitabilityQuestion().run()
